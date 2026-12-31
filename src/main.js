@@ -279,7 +279,7 @@ function renderIntroStep() {
   } else {
     setDialogue(
       'Pip — Snowball Champion',
-      `Rules are just suggestions, ${state.visitorName}! Hit as many targets as you can in 40 seconds!`,
+      `Rules are just suggestions, ${state.visitorName}! Hit as many targets as you can in 25 seconds!`,
       ASSET_MANIFEST.characters.pip.portrait,
       'pip'
     );

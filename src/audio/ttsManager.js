@@ -1,6 +1,7 @@
 /**
  * Browser-Native Web Speech API TTS Manager
- * - Distinct voice profiles for Frosty, Pip, and Twinkle
+ * - Animated, cartoonish voice profiles for Frosty, Pip, and Twinkle
+ * - Prefers expressive/natural English system voices when available
  * - Robust voice loading with `voiceschanged`
  * - Cancels previous utterances before speaking (never queues/overlaps)
  * - No autoplay prior to first user interaction
@@ -8,10 +9,20 @@
  */
 
 const PROFILES = {
-  frosty: { pitch: 1.18, rate: 1.04, volume: 0.95 },
-  pip: { pitch: 1.08, rate: 1.18, volume: 0.95 },
-  twinkle: { pitch: 1.32, rate: 1.08, volume: 0.95 },
+  // Energetic, friendly, animated snowman
+  frosty: { pitch: 1.38, rate: 1.08, volume: 1.0 },
+  // Cheeky, fast-talking, bouncy little penguin
+  pip: { pitch: 1.56, rate: 1.24, volume: 1.0 },
+  // Sparkly, bright, bubbly star mascot
+  twinkle: { pitch: 1.78, rate: 1.12, volume: 1.0 },
 };
+
+const PREFERRED_VOICE_PATTERNS = [
+  /google us english/i,
+  /google uk english female/i,
+  /aria|jenny|ana|zira|samantha|karen|tessa/i,
+  /natural|online/i,
+];
 
 export class TTSManager {
   constructor() {
@@ -71,10 +82,21 @@ export class TTSManager {
     const enVoices = this.voices.filter((v) => /^en/i.test(v.lang || ''));
     const pool = enVoices.length > 0 ? enVoices : this.voices;
 
-    // Try to assign distinct voices across the 3 characters when multiple English voices exist
+    // Rank expressive voices first
+    const ranked = [...pool].sort((a, b) => {
+      const score = (v) => {
+        const name = v.name || '';
+        for (let i = 0; i < PREFERRED_VOICE_PATTERNS.length; i++) {
+          if (PREFERRED_VOICE_PATTERNS[i].test(name)) return PREFERRED_VOICE_PATTERNS.length - i;
+        }
+        return 0;
+      };
+      return score(b) - score(a);
+    });
+
     const idxMap = { frosty: 0, pip: 1, twinkle: 2 };
-    const idx = (idxMap[characterKey] ?? 0) % pool.length;
-    return pool[idx] || pool[0];
+    const idx = (idxMap[characterKey] ?? 0) % ranked.length;
+    return ranked[idx] || ranked[0];
   }
 
   speak(characterKey, text) {

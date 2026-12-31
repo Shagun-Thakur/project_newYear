@@ -125,7 +125,7 @@ export async function renderGreetingCard({ name }) {
 
   // 3. Central Personal Message Panel (visual priority)
   ctx.save();
-  drawRoundedRect(ctx, 185, 128, 830, 482, 28);
+  drawRoundedRect(ctx, 185, 128, 830, 456, 28);
   ctx.fillStyle = 'rgba(247, 251, 255, 0.95)';
   ctx.fill();
   ctx.lineWidth = 3.5;
@@ -186,12 +186,8 @@ export async function renderGreetingCard({ name }) {
 
   ctx.font = '700 27px Fredoka, sans-serif';
   ctx.fillStyle = '#D94680';
-  ctx.fillText('Your own Shagun ❤️', 600, y);
+  ctx.fillText('From one and only Shagun Thakur 🤓😎', 600, y);
   y += 30;
-
-  ctx.font = 'italic 600 17px "Nunito Sans", sans-serif';
-  ctx.fillStyle = '#52607A';
-  ctx.fillText('Made with love, just for you.', 600, y);
 
   // 4. Supporting Characters framing the lower corners (never competing with the message)
   const drawChar = (img, cx, bottomY, targetH) => {

@@ -9,7 +9,7 @@ import { ASSET_MANIFEST } from '../assets/manifest.js';
  * - Collision detection, score updates, hit/miss feedback, and reliable score handoff
  */
 
-const GAME_DURATION = 40; // seconds
+const GAME_DURATION = 25; // seconds
 
 const TARGET_TYPES = [
   { id: 'pip', label: 'Pip!', points: 25, radius: 44, ttl: 2.3, kind: 'sprite', key: 'pip', bonus: false },
