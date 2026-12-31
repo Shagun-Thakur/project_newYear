@@ -7,7 +7,7 @@ import { renderGreetingCard } from './card/greetingCard.js';
 
 /**
  * Visitor Journey State Machine:
- * opening -> name -> intro -> game -> award -> finale -> card
+ * opening -> name -> intro -> game -> celebration -> card
  */
 
 const state = {
@@ -19,6 +19,7 @@ const state = {
   introStep: 0,
   cardBlob: null,
   cardDataUrl: '',
+  celebrationTimers: [],
 };
 
 // Elements
@@ -29,8 +30,7 @@ const charsLayer = document.getElementById('characters-layer');
 const pipEl = document.getElementById('char-pip');
 const frostyEl = document.getElementById('char-frosty');
 const twinkleEl = document.getElementById('char-twinkle');
-const giantGag = document.getElementById('giant-snowball-gag');
-const gagFrosty = document.getElementById('gag-frosty');
+const celebrationBanner = document.getElementById('celebration-banner');
 
 const hudScorePill = document.getElementById('hud-score-pill');
 const hudTimePill = document.getElementById('hud-time-pill');
@@ -40,10 +40,6 @@ const hudTime = document.getElementById('hud-time');
 const nameCard = document.getElementById('name-card');
 const nameForm = document.getElementById('name-form');
 const nameInput = document.getElementById('visitor-name-input');
-const awardCard = document.getElementById('award-card');
-const awardTitleEl = document.getElementById('award-title');
-const awardWishEl = document.getElementById('award-wish');
-const btnToFinale = document.getElementById('btn-to-finale');
 
 const cardView = document.getElementById('greeting-card-view');
 const cardPreviewImg = document.getElementById('card-preview-img');
@@ -69,7 +65,6 @@ backdrop.src = ASSET_MANIFEST.environments['ENV-OPN-01'];
 pipEl.src = ASSET_MANIFEST.characters.pip.idle;
 frostyEl.src = ASSET_MANIFEST.characters.frosty.idle;
 twinkleEl.src = ASSET_MANIFEST.characters.twinkle.idle;
-gagFrosty.src = ASSET_MANIFEST.characters.frosty.portrait;
 
 iconMusic.src = ASSET_MANIFEST.icons.musicOn;
 iconSfx.src = ASSET_MANIFEST.icons.soundOn;
@@ -104,7 +99,7 @@ const snowballGame = new SnowballGame(arenaCanvas, {
     state.score = score;
     state.hits = hits;
     state.misses = misses;
-    goToScene('award');
+    goToScene('celebration');
   },
 });
 snowballGame.loadSprites();
@@ -125,6 +120,11 @@ btnMusic.addEventListener('click', () => {
   btnMusic.classList.toggle('is-muted', !next);
 });
 
+function clearCelebrationTimers() {
+  state.celebrationTimers.forEach((id) => clearTimeout(id));
+  state.celebrationTimers = [];
+}
+
 function setDialogue(speaker, text, portrait, activeCharKey) {
   frostyEl.src = ASSET_MANIFEST.characters.frosty.idle;
   pipEl.src = ASSET_MANIFEST.characters.pip.idle;
@@ -140,36 +140,47 @@ function setDialogue(speaker, text, portrait, activeCharKey) {
   dialoguePanel.hidden = false;
 }
 
-function getAwardForScore(score) {
-  if (score >= 280) {
-    return {
-      title: 'Grand Frostville Champion',
-      wish: `What an unforgettable aim, ${state.visitorName}! May 2027 bring you bold adventures, big laughs, and bright victories.`,
-    };
-  }
-  if (score >= 160) {
-    return {
-      title: 'Golden Snowball Ace',
-      wish: `Way to light up Frostville, ${state.visitorName}! Wishing you a joyful, sparkling 2027 filled with warm moments.`,
-    };
-  }
-  return {
-    title: 'Official Frostville Party Star',
-    wish: `You brought the cheer to Frostville, ${state.visitorName}! May your 2027 be cozy, playful, and full of happy surprises.`,
-  };
+function runCelebrationShow() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+
+  // Immediate full-screen confetti + fireworks
+  fx.spawnConfetti(w * 0.25, h * 0.35, 45);
+  fx.spawnConfetti(w * 0.75, h * 0.35, 45);
+  fx.spawnFirework(w * 0.2, h * 0.22, 42);
+  fx.spawnFirework(w * 0.8, h * 0.22, 42);
+  sound.playFanfare();
+
+  // Staggered fireworks bursts
+  const t1 = setTimeout(() => {
+    fx.spawnFirework(w * 0.5, h * 0.18, 46);
+    fx.spawnConfetti(w * 0.5, h * 0.3, 40);
+  }, 650);
+  const t2 = setTimeout(() => {
+    fx.spawnFirework(w * 0.3, h * 0.28, 38);
+    fx.spawnFirework(w * 0.7, h * 0.28, 38);
+  }, 1350);
+  // Smooth auto-transition to the personal greeting card (or user can click immediately)
+  const t3 = setTimeout(() => {
+    if (state.scene === 'celebration') {
+      goToScene('card');
+    }
+  }, 4200);
+
+  state.celebrationTimers.push(t1, t2, t3);
 }
 
 function goToScene(next) {
   state.scene = next;
   snowballGame.stop();
+  clearCelebrationTimers();
 
   // Reset visibility
   titleBlock.hidden = true;
   charsLayer.hidden = true;
   arenaCanvas.hidden = true;
-  giantGag.hidden = true;
+  celebrationBanner.hidden = true;
   nameCard.hidden = true;
-  awardCard.hidden = true;
   cardView.hidden = true;
   bottomDock.hidden = true;
   dialoguePanel.hidden = true;
@@ -179,6 +190,9 @@ function goToScene(next) {
 
   if (next === 'opening') {
     backdrop.src = ASSET_MANIFEST.environments['ENV-OPN-01'];
+    frostyEl.src = ASSET_MANIFEST.characters.frosty.idle;
+    pipEl.src = ASSET_MANIFEST.characters.pip.idle;
+    twinkleEl.src = ASSET_MANIFEST.characters.twinkle.idle;
     titleBlock.hidden = false;
     charsLayer.hidden = false;
     bottomDock.hidden = false;
@@ -201,40 +215,24 @@ function goToScene(next) {
     hudScorePill.hidden = false;
     hudTimePill.hidden = false;
     snowballGame.start();
-  } else if (next === 'award') {
+  } else if (next === 'celebration') {
     backdrop.src = ASSET_MANIFEST.environments['ENV-OPN-01'];
-    const award = getAwardForScore(state.score);
-    awardTitleEl.textContent = `${award.title} (${state.score} pts)`;
-    awardWishEl.textContent = award.wish;
-    awardCard.hidden = false;
-    fx.spawnConfetti(window.innerWidth * 0.5, window.innerHeight * 0.3, 42);
-    sound.playFanfare();
-  } else if (next === 'finale') {
-    backdrop.src = ASSET_MANIFEST.environments['ENV-OPN-01'];
-    giantGag.hidden = false;
+    // All three characters celebrate together!
+    frostyEl.src = ASSET_MANIFEST.characters.frosty.talking;
+    pipEl.src = ASSET_MANIFEST.characters.pip.taunting;
+    twinkleEl.src = ASSET_MANIFEST.characters.twinkle.celebrating;
+
+    celebrationBanner.hidden = false;
+    charsLayer.hidden = false;
     bottomDock.hidden = false;
     primaryCta.hidden = false;
-    primaryCta.textContent = 'OPEN MY 2027 CARD';
-    setDialogue(
-      'Frosty & Twinkle',
-      `Well... that giant snowball was NOT in the budget! HAPPY NEW YEAR 2027, ${state.visitorName}!`,
-      ASSET_MANIFEST.characters.twinkle.portrait,
-      'twinkle'
-    );
-    fx.spawnConfetti(window.innerWidth * 0.5, window.innerHeight * 0.25, 50);
-    fx.spawnSparkles(window.innerWidth * 0.3, window.innerHeight * 0.3, 20);
-    fx.spawnSparkles(window.innerWidth * 0.7, window.innerHeight * 0.3, 20);
+    primaryCta.textContent = 'OPEN YOUR 2027 GIFT';
+    runCelebrationShow();
   } else if (next === 'card') {
     backdrop.src = ASSET_MANIFEST.environments['ENV-OPN-01'];
     cardView.hidden = false;
-    shareStatus.textContent = 'Generating your 1200×800 keepsake card...';
-    const award = getAwardForScore(state.score);
-    renderGreetingCard({
-      name: state.visitorName,
-      awardTitle: award.title,
-      wish: award.wish,
-      score: state.score,
-    }).then((canvas) => {
+    shareStatus.textContent = 'Preparing your 1200×800 keepsake card...';
+    renderGreetingCard({ name: state.visitorName }).then((canvas) => {
       state.cardDataUrl = canvas.toDataURL('image/png');
       cardPreviewImg.src = state.cardDataUrl;
       canvas.toBlob((blob) => {
@@ -280,7 +278,7 @@ primaryCta.addEventListener('click', (e) => {
     } else {
       goToScene('game');
     }
-  } else if (state.scene === 'finale') {
+  } else if (state.scene === 'celebration') {
     goToScene('card');
   }
 });
@@ -291,11 +289,6 @@ nameForm.addEventListener('submit', (e) => {
   const raw = nameInput.value.trim();
   state.visitorName = raw || 'Friend';
   goToScene('intro');
-});
-
-btnToFinale.addEventListener('click', () => {
-  sound.unlock();
-  goToScene('finale');
 });
 
 btnSaveCard.addEventListener('click', () => {
@@ -314,7 +307,7 @@ btnShareCard.addEventListener('click', async () => {
     try {
       await navigator.share({
         title: 'Happy New Year 2027!',
-        text: `${state.visitorName} scored ${state.score} pts in The Great 2027 Bash!`,
+        text: `A little New Year wish for ${state.visitorName} from Shagun!`,
         files: [file],
       });
       shareStatus.textContent = 'Shared!';
@@ -332,7 +325,7 @@ btnPlayAgain.addEventListener('click', () => {
   goToScene('game');
 });
 
-// Character click Easter egg in Opening/Intro
+// Character click Easter egg in Opening
 document.querySelectorAll('.char-slot').forEach((slot) => {
   slot.addEventListener('click', () => {
     if (state.scene !== 'opening') return;

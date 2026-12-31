@@ -1,6 +1,6 @@
 /**
  * Reusable Canvas Celebration & Impact VFX (Asset Bible Section 8.2 & 8.3)
- * Provides confetti bursts, golden sparkles, and snow impact puffs.
+ * Provides confetti bursts, golden sparkles, and multi-burst fireworks.
  */
 
 const PALETTE = ['#FF75A9', '#FFD166', '#85D9A4', '#66C9ED', '#F7FBFF'];
@@ -33,22 +33,42 @@ export class ParticleFX {
     this._ensureRunning();
   }
 
-  spawnConfetti(x, y, count = 28) {
+  spawnConfetti(x, y, count = 32) {
     for (let i = 0; i < count; i++) {
-      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.8;
-      const speed = 140 + Math.random() * 200;
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
+      const speed = 150 + Math.random() * 240;
       this.particles.push({
         type: 'confetti',
         x,
         y,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
-        size: 5 + Math.random() * 5,
+        size: 6 + Math.random() * 5,
         rot: Math.random() * Math.PI * 2,
         vRot: (Math.random() - 0.5) * 10,
         life: 0,
-        maxLife: 1.2 + Math.random() * 0.6,
+        maxLife: 1.4 + Math.random() * 0.8,
         color: PALETTE[i % PALETTE.length],
+      });
+    }
+    this._ensureRunning();
+  }
+
+  spawnFirework(x, y, count = 38) {
+    const baseColor = PALETTE[Math.floor(Math.random() * PALETTE.length)];
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.15;
+      const speed = 90 + Math.random() * 170;
+      this.particles.push({
+        type: 'firework',
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        size: 2.6 + Math.random() * 2.6,
+        life: 0,
+        maxLife: 0.85 + Math.random() * 0.45,
+        color: i % 3 === 0 ? '#FFE7A3' : baseColor,
       });
     }
     this._ensureRunning();
@@ -74,7 +94,14 @@ export class ParticleFX {
       this.particles = this.particles.filter((p) => {
         p.life += dt;
         if (p.life >= p.maxLife) return false;
-        p.vy += 260 * dt;
+
+        if (p.type === 'firework') {
+          p.vx *= 0.97;
+          p.vy = p.vy * 0.97 + 120 * dt;
+        } else {
+          p.vy += 240 * dt;
+        }
+
         p.x += p.vx * dt;
         p.y += p.vy * dt;
 
@@ -87,6 +114,12 @@ export class ParticleFX {
           this.ctx.translate(p.x, p.y);
           this.ctx.rotate(p.rot);
           this.ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.66);
+        } else if (p.type === 'firework') {
+          this.ctx.shadowColor = p.color;
+          this.ctx.shadowBlur = 8;
+          this.ctx.beginPath();
+          this.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          this.ctx.fill();
         } else {
           this.ctx.beginPath();
           this.ctx.arc(p.x, p.y, p.size * (1 - p.life / (p.maxLife * 1.4)), 0, Math.PI * 2);
