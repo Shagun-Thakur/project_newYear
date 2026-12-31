@@ -9,7 +9,10 @@ export class SoundManager {
   constructor() {
     this.ctx = null;
     this.sfxEnabled = true;
+    this.musicEnabled = true;
     this.unlocked = false;
+    this._discoTimer = null;
+    this._discoActive = false;
   }
 
   unlock() {
@@ -21,11 +24,22 @@ export class SoundManager {
       this.ctx.resume().catch(() => {});
     }
     this.unlocked = true;
+    if (this._discoActive && this.musicEnabled) {
+      this._startDiscoLoop();
+    }
   }
 
   setSfx(enabled) {
     this.sfxEnabled = Boolean(enabled);
-    if (!this.sfxEnabled) this.stopDiscoBeat();
+  }
+
+  setMusic(enabled) {
+    this.musicEnabled = Boolean(enabled);
+    if (!this.musicEnabled) {
+      this._clearDiscoTimer();
+    } else if (this._discoActive && this.unlocked) {
+      this._startDiscoLoop();
+    }
   }
 
   playThrow() {
@@ -112,12 +126,18 @@ export class SoundManager {
 
   /** Warm, punchy disco rave beat (sub-bass kick + crisp clap + funky bass) */
   startDiscoBeat() {
-    if (!this.sfxEnabled || !this.ctx || this._discoTimer) return;
+    this._discoActive = true;
+    if (!this.musicEnabled || !this.unlocked || !this.ctx || this._discoTimer) return;
+    this._startDiscoLoop();
+  }
+
+  _startDiscoLoop() {
+    if (!this.musicEnabled || !this.ctx || this._discoTimer) return;
     let beatStep = 0;
     const bassNotes = [65.41, 0, 65.41, 77.78, 87.31, 0, 98.0, 77.78];
 
     const tick = () => {
-      if (!this.sfxEnabled || !this.ctx) return;
+      if (!this.musicEnabled || !this._discoActive || !this.ctx) return;
       const now = this.ctx.currentTime;
 
       // Four-on-the-floor warm kick on even steps
@@ -172,11 +192,16 @@ export class SoundManager {
     this._discoTimer = setInterval(tick, 240);
   }
 
-  stopDiscoBeat() {
+  _clearDiscoTimer() {
     if (this._discoTimer) {
       clearInterval(this._discoTimer);
       this._discoTimer = null;
     }
+  }
+
+  stopDiscoBeat() {
+    this._discoActive = false;
+    this._clearDiscoTimer();
   }
 
   playFanfare() {

@@ -4,7 +4,7 @@ import { ParticleFX } from './vfx/effects.js';
 import { SoundManager } from './audio/soundManager.js';
 import { TTSManager } from './audio/ttsManager.js';
 import { SnowballGame } from './game/snowballGame.js';
-import { renderGreetingCard } from './card/greetingCard.js';
+import { pickRandomFortune, renderGreetingCard } from './card/greetingCard.js';
 
 /**
  * Visitor Journey State Machine:
@@ -19,8 +19,10 @@ const state = {
   misses: 0,
   introStep: 0,
   smashTaps: 0,
+  cardFortune: null,
   cardBlob: null,
-  cardDataUrl: '',
+  cardObjectUrl: '',
+  cardRenderId: 0,
   celebrationTimers: [],
 };
 
@@ -65,8 +67,10 @@ const dialogueText = document.getElementById('dialogue-text');
 const primaryCta = document.getElementById('btn-primary-cta');
 
 const btnTts = document.getElementById('btn-tts');
+const btnMusic = document.getElementById('btn-music');
 const btnSfx = document.getElementById('btn-sfx');
 const iconTts = document.getElementById('icon-tts');
+const iconMusic = document.getElementById('icon-music');
 const iconSfx = document.getElementById('icon-sfx');
 
 // Bind initial assets & icons
@@ -76,6 +80,7 @@ frostyEl.src = ASSET_MANIFEST.characters.frosty.idle;
 twinkleEl.src = ASSET_MANIFEST.characters.twinkle.idle;
 
 iconTts.src = ASSET_MANIFEST.icons.speechOn;
+iconMusic.src = ASSET_MANIFEST.icons.musicOn;
 iconSfx.src = ASSET_MANIFEST.icons.soundOn;
 document.getElementById('icon-trophy').src = ASSET_MANIFEST.icons.trophy;
 document.getElementById('icon-timer').src = ASSET_MANIFEST.icons.timer;
@@ -123,6 +128,14 @@ btnTts.addEventListener('click', () => {
   tts.setEnabled(next);
   iconTts.src = next ? ASSET_MANIFEST.icons.speechOn : ASSET_MANIFEST.icons.speechOff;
   btnTts.classList.toggle('is-muted', !next);
+});
+
+btnMusic.addEventListener('click', () => {
+  sound.unlock();
+  tts.unlock();
+  const next = !sound.musicEnabled;
+  sound.setMusic(next);
+  btnMusic.classList.toggle('is-muted', !next);
 });
 
 btnSfx.addEventListener('click', () => {
@@ -217,6 +230,7 @@ function goToScene(next) {
     renderIntroStep();
   } else if (next === 'game') {
     backdrop.src = ASSET_MANIFEST.environments['ENV-ARN-01'];
+    state.cardFortune = null;
     arenaCanvas.hidden = false;
     hudScorePill.hidden = false;
     hudTimePill.hidden = false;
@@ -254,19 +268,49 @@ function goToScene(next) {
   } else if (next === 'card') {
     backdrop.src = ASSET_MANIFEST.environments['ENV-OPN-01'];
     cardView.hidden = false;
+    btnSaveCard.disabled = true;
+    btnShareCard.disabled = true;
+    state.cardBlob = null;
+    if (state.cardObjectUrl) {
+      URL.revokeObjectURL(state.cardObjectUrl);
+      state.cardObjectUrl = '';
+    }
+    cardPreviewImg.removeAttribute('src');
     shareStatus.textContent = 'Developing your 2027 Party Polaroid...';
-    renderGreetingCard({
-      name: state.visitorName,
-      hits: state.hits,
-      misses: state.misses,
-    }).then((canvas) => {
-      state.cardDataUrl = canvas.toDataURL('image/png');
-      cardPreviewImg.src = state.cardDataUrl;
-      canvas.toBlob((blob) => {
+
+    if (!state.cardFortune) {
+      state.cardFortune = pickRandomFortune();
+    }
+    const renderId = ++state.cardRenderId;
+
+    (async () => {
+      try {
+        const canvas = await renderGreetingCard({
+          name: state.visitorName,
+          hits: state.hits,
+          misses: state.misses,
+          fortune: state.cardFortune,
+        });
+        if (renderId !== state.cardRenderId || state.scene !== 'card') return;
+
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+        if (renderId !== state.cardRenderId || state.scene !== 'card') return;
+        if (!blob) throw new Error('Could not export card PNG.');
+
+        const objUrl = URL.createObjectURL(blob);
         state.cardBlob = blob;
+        state.cardObjectUrl = objUrl;
+        cardPreviewImg.src = objUrl;
+        btnSaveCard.disabled = false;
+        btnShareCard.disabled = false;
         shareStatus.textContent = 'Ready to save or share!';
-      }, 'image/png');
-    });
+      } catch {
+        if (renderId !== state.cardRenderId || state.scene !== 'card') return;
+        btnSaveCard.disabled = true;
+        btnShareCard.disabled = true;
+        shareStatus.textContent = 'Could not generate your card PNG. Please tap AGAIN to retry.';
+      }
+    })();
   }
 }
 
@@ -353,16 +397,16 @@ nameForm.addEventListener('submit', (e) => {
 });
 
 btnSaveCard.addEventListener('click', () => {
-  if (!state.cardDataUrl) return;
+  if (!state.cardBlob || !state.cardObjectUrl) return;
   const a = document.createElement('a');
-  a.href = state.cardDataUrl;
+  a.href = state.cardObjectUrl;
   a.download = `happy-new-year-2027-${state.visitorName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
   a.click();
   shareStatus.textContent = 'Saved Polaroid PNG!';
 });
 
 btnShareCard.addEventListener('click', async () => {
-  if (!state.cardBlob) return;
+  if (!state.cardBlob || !state.cardObjectUrl) return;
   const file = new File([state.cardBlob], 'happy-new-year-2027.png', { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try {

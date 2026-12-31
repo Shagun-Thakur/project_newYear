@@ -47,7 +47,11 @@ function drawWrappedLeft(ctx, text, x, startY, maxWidth, lineHeight) {
   return y;
 }
 
-export async function renderGreetingCard({ name, hits = 0, misses = 0 }) {
+export function pickRandomFortune() {
+  return FORTUNES[Math.floor(Math.random() * FORTUNES.length)];
+}
+
+export async function renderGreetingCard({ name, hits = 0, misses = 0, fortune = null }) {
   if (document.fonts && document.fonts.ready) {
     await document.fonts.ready;
   }
@@ -235,7 +239,7 @@ export async function renderGreetingCard({ name, hits = 0, misses = 0 }) {
   ctx.restore();
 
   // 5. Bottom-Right: Fortune + Diagnosis Stamp
-  const fortune = FORTUNES[(name.length + hits) % FORTUNES.length];
+  const selectedFortune = fortune || pickRandomFortune();
   let diagnosis = 'Certified Frostville Troublemaker';
   if (hits >= 10 && hits > misses) diagnosis = 'Dangerously Good Aim (Pip is scared)';
   else if (misses > hits) diagnosis = 'Enthusiastic Chaos Mode';
@@ -257,7 +261,7 @@ export async function renderGreetingCard({ name, hits = 0, misses = 0 }) {
 
   ctx.font = '600 15px "Nunito Sans", sans-serif';
   ctx.fillStyle = '#F7FBFF';
-  ctx.fillText(fortune, 0, 8);
+  ctx.fillText(selectedFortune, 0, 8);
 
   ctx.font = '600 13px "Nunito Sans", sans-serif';
   ctx.fillStyle = '#FFD166';
