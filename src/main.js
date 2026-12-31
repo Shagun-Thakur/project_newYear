@@ -203,7 +203,7 @@ function goToScene(next) {
     charsLayer.hidden = false;
     bottomDock.hidden = false;
     primaryCta.hidden = false;
-    primaryCta.textContent = 'JOIN THE PARTY!';
+    primaryCta.textContent = 'START ▶';
   } else if (next === 'name') {
     backdrop.src = ASSET_MANIFEST.environments['ENV-OPN-01'];
     nameCard.hidden = false;
@@ -225,7 +225,7 @@ function goToScene(next) {
     backdrop.src = ASSET_MANIFEST.environments['ENV-OPN-01'];
     state.smashTaps = 0;
     smashCracks.style.opacity = '0';
-    smashTapsLeft.textContent = '5 TAPS LEFT';
+    smashTapsLeft.textContent = '5';
     gameOverBanner.hidden = false;
     smashStage.hidden = false;
     charsLayer.hidden = false;
@@ -245,7 +245,7 @@ function goToScene(next) {
 
     bottomDock.hidden = false;
     primaryCta.hidden = false;
-    primaryCta.textContent = 'OPEN YOUR 2027 GIFT';
+    primaryCta.textContent = '🎁 OPEN GIFT';
 
     triggerRaveFireworks();
     sound.playGrandCelebration();
@@ -278,40 +278,18 @@ const WEIRD_RESOLUTIONS = [
 ];
 
 function renderIntroStep() {
-  if (state.introStep === 0) {
-    const isBoss = /^shagun$/i.test(state.visitorName.trim());
-    const line = isBoss
-      ? `WAIT—THE BOSS IS HERE?! ACT NORMAL! It's time for a little New Year game!`
-      : `STOP EVERYTHING! It's time for a little New Year game!`;
-    setDialogue(
-      'Frosty — Event Manager',
-      line,
-      ASSET_MANIFEST.characters.frosty.portrait,
-      'frosty',
-      isBoss ? 'frosty_boss' : 'frosty_intro'
-    );
-    primaryCta.textContent = 'CONTINUE';
-  } else if (state.introStep === 1) {
-    const idx = Math.floor(Math.random() * WEIRD_RESOLUTIONS.length);
-    const res = WEIRD_RESOLUTIONS[idx];
-    setDialogue(
-      'Twinkle — Celebration Specialist',
-      `By Frostville law, your official 2027 resolution is to ${res}`,
-      ASSET_MANIFEST.characters.twinkle.portrait,
-      'twinkle',
-      `twinkle_res_${idx}`
-    );
-    primaryCta.textContent = 'I PROMISE!';
-  } else {
-    setDialogue(
-      'Pip — Snowball Champion',
-      `If you want to know what's this game for, hit as many targets as you can in 25 seconds!`,
-      ASSET_MANIFEST.characters.pip.portrait,
-      'pip',
-      'pip_challenge'
-    );
-    primaryCta.textContent = 'THROW SNOWBALL!';
-  }
+  const isBoss = /^shagun$/i.test(state.visitorName.trim());
+  const line = isBoss
+    ? `WAIT—THE BOSS IS HERE?! ACT NORMAL! ❄️ 🎯`
+    : `Welcome, ${state.visitorName}! Tap targets to throw snowballs! ❄️ 🎯`;
+  setDialogue(
+    'Frosty',
+    line,
+    ASSET_MANIFEST.characters.frosty.portrait,
+    'frosty',
+    isBoss ? 'frosty_boss' : 'frosty_intro'
+  );
+  primaryCta.textContent = 'PLAY! ❄️ ▶';
 }
 
 // Smash 2026 Ice-Ball interaction
@@ -321,7 +299,7 @@ smashBtn.addEventListener('click', (e) => {
   tts.unlock();
   state.smashTaps += 1;
   const left = Math.max(0, 5 - state.smashTaps);
-  smashTapsLeft.textContent = `${left} TAP${left === 1 ? '' : 'S'} LEFT`;
+  smashTapsLeft.textContent = String(left);
   smashCracks.style.opacity = String(Math.min(1, state.smashTaps * 0.22));
 
   const rect = e.currentTarget.getBoundingClientRect();
@@ -359,12 +337,7 @@ primaryCta.addEventListener('click', (e) => {
   if (state.scene === 'opening') {
     goToScene('name');
   } else if (state.scene === 'intro') {
-    if (state.introStep < 2) {
-      state.introStep += 1;
-      renderIntroStep();
-    } else {
-      goToScene('game');
-    }
+    goToScene('game');
   } else if (state.scene === 'rave') {
     goToScene('card');
   }

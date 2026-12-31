@@ -79,62 +79,58 @@
 
       <!-- Name Entry Panel -->
       <section id="name-card" class="center-card" hidden aria-label="Visitor Name Entry">
-        <h2>Who's Joining the Party?</h2>
-        <p>Frosty wants to put your name on the official Frostville guest list!</p>
+        <h2>✨ Your Name?</h2>
         <form id="name-form">
           <input
             id="visitor-name-input"
             class="name-input"
             type="text"
             maxlength="24"
-            placeholder="Your first name..."
+            placeholder="Type name..."
             autocomplete="given-name"
           />
           <div>
-            <button class="btn-festive" type="submit">LET'S PLAY!</button>
+            <button class="btn-festive" type="submit">NEXT ➔</button>
           </div>
         </form>
       </section>
 
       <!-- Post-Game Interactive Smash 2026 Boss -->
       <section id="game-over-banner" class="celebration-banner" hidden aria-label="Game Over">
-        <h2 class="celebration-title">Game Over!</h2>
-        <p class="celebration-subtitle">
-          <span id="surprise-status-text">2026 WON'T LEAVE! TAP THE ICE-BALL TO SMASH IT!</span>
-        </p>
+        <h2 class="celebration-title">2026!</h2>
+        <p class="celebration-subtitle">👆 💥</p>
       </section>
 
       <div id="smash-2026-stage" class="smash-stage" hidden>
         <button id="smash-2026-btn" class="smash-iceball" type="button" aria-label="Tap to smash 2026">
           <span class="smash-year">2026</span>
           <span id="smash-cracks" class="smash-cracks"></span>
-          <span id="smash-taps-left" class="smash-taps-left">5 TAPS LEFT</span>
+          <span class="smash-hand-cue" aria-hidden="true">👆</span>
+          <span id="smash-taps-left" class="smash-taps-left">5</span>
         </button>
       </div>
 
       <!-- Grand New Year 2027 Disco Rave Banner -->
       <section id="celebration-banner" class="celebration-banner" hidden aria-label="New Year Celebration">
         <h2 class="celebration-title">HAPPY NEW YEAR 2027!</h2>
-        <p class="celebration-subtitle">
-          Tap anywhere for fireworks &amp; character flips!
-        </p>
+        <p class="celebration-subtitle">🎆 👆 💃</p>
       </section>
 
       <!-- Greeting Card Preview & Export -->
       <section id="greeting-card-view" class="center-card center-card--wide" hidden aria-label="Greeting Card">
-        <h2>A Personal New Year Gift for You</h2>
+        <h2>🎁 2027 Gift</h2>
         <img id="card-preview-img" class="card-preview-img" alt="Personalized Happy New Year 2027 Greeting Card" />
         <div class="btn-row">
           <button id="btn-save-card" class="btn-festive" type="button">
             <img id="icon-download" alt="" />
-            <span>SAVE MY CARD</span>
+            <span>SAVE</span>
           </button>
           <button id="btn-share-card" class="btn-festive btn-festive--mint" type="button">
             <img id="icon-share" alt="" />
             <span>SHARE</span>
           </button>
           <button id="btn-play-again" class="btn-festive btn-festive--pink" type="button">
-            PLAY AGAIN
+            🔄 AGAIN
           </button>
         </div>
         <p id="share-status" style="margin: 10px 0 0; font-size: 0.9rem; color: var(--color-warm-light);"></p>

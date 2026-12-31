@@ -316,7 +316,7 @@ export class SnowballGame {
     ctx.clearRect(0, 0, this.width, this.height);
 
     // Draw targets
-    for (const t of this.targets) {
+    this.targets.forEach((t, idx) => {
       const popIn = Math.min(1, t.age / 0.18);
       const fadeOut = t.ttl - t.age < 0.2 ? Math.max(0, (t.ttl - t.age) / 0.2) : 1;
       const bobY = Math.sin(t.bobPhase) * 4;
@@ -347,8 +347,22 @@ export class SnowballGame {
         this._drawCanvasSnowman(ctx, t.r);
       }
 
+      // Visual tap-cue ring & hand on first target until player takes their first shot
+      if (this.shots === 0 && idx === 0) {
+        const pulse = 1 + Math.sin(t.bobPhase * 1.5) * 0.12;
+        ctx.strokeStyle = '#FFD166';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, t.r * 1.18 * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.font = '34px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('👆', t.r * 0.45, t.r * 0.85 + Math.sin(t.bobPhase * 2) * 6);
+      }
+
       ctx.restore();
-    }
+    });
 
     // Midnight Panic banner in last 5 seconds
     if (this.timeLeft <= 5 && this.timeLeft > 0) {
