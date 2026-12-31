@@ -35,6 +35,8 @@ export const ASSET_MANIFEST = {
   icons: {
     soundOn: url('ui/icons/sound_on.svg'),
     soundOff: url('ui/icons/sound_off.svg'),
+    speechOn: url('ui/icons/speech_on.svg'),
+    speechOff: url('ui/icons/speech_off.svg'),
     musicOn: url('ui/icons/music_on.svg'),
     timer: url('ui/icons/timer.svg'),
     trophy: url('ui/icons/trophy.svg'),

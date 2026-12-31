@@ -81,7 +81,7 @@ export async function renderGreetingCard({ name }) {
   drawRoundedRect(ctx, 22, 22, 1156, 756, 28);
   ctx.stroke();
 
-  // Festive firework bursts in upper corners
+  // Festive firework bursts & scattered confetti
   const colors = ['#FF75A9', '#FFD166', '#85D9A4', '#66C9ED', '#FFE7A3'];
   const bursts = [
     { x: 115, y: 110, r: 54 },
@@ -98,6 +98,20 @@ export async function renderGreetingCard({ name }) {
       ctx.arc(b.x + Math.cos(a) * dist, b.y + Math.sin(a) * dist, 4.2, 0, Math.PI * 2);
       ctx.fill();
     }
+  });
+
+  const confettiPieces = [
+    [68, 410, 0.4], [128, 480, -0.5], [1072, 410, -0.4], [1128, 490, 0.6],
+    [350, 680, 0.3], [460, 710, -0.4], [740, 710, 0.5], [855, 675, -0.3],
+    [290, 72, 0.2], [910, 72, -0.2],
+  ];
+  confettiPieces.forEach(([cx, cy, rot], idx) => {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rot);
+    ctx.fillStyle = colors[idx % colors.length];
+    ctx.fillRect(-7, -4, 14, 8);
+    ctx.restore();
   });
 
   // 2. Dramatic New Year Header

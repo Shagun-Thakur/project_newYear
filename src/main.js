@@ -2,6 +2,7 @@ import { ASSET_MANIFEST, preloadImages } from './assets/manifest.js';
 import { createSnowfall } from './vfx/snowfall.js';
 import { ParticleFX } from './vfx/effects.js';
 import { SoundManager } from './audio/soundManager.js';
+import { TTSManager } from './audio/ttsManager.js';
 import { SnowballGame } from './game/snowballGame.js';
 import { renderGreetingCard } from './card/greetingCard.js';
 
@@ -55,8 +56,10 @@ const dialogueSpeaker = document.getElementById('dialogue-speaker');
 const dialogueText = document.getElementById('dialogue-text');
 const primaryCta = document.getElementById('btn-primary-cta');
 
+const btnTts = document.getElementById('btn-tts');
 const btnMusic = document.getElementById('btn-music');
 const btnSfx = document.getElementById('btn-sfx');
+const iconTts = document.getElementById('icon-tts');
 const iconMusic = document.getElementById('icon-music');
 const iconSfx = document.getElementById('icon-sfx');
 
@@ -66,6 +69,7 @@ pipEl.src = ASSET_MANIFEST.characters.pip.idle;
 frostyEl.src = ASSET_MANIFEST.characters.frosty.idle;
 twinkleEl.src = ASSET_MANIFEST.characters.twinkle.idle;
 
+iconTts.src = ASSET_MANIFEST.icons.speechOn;
 iconMusic.src = ASSET_MANIFEST.icons.musicOn;
 iconSfx.src = ASSET_MANIFEST.icons.soundOn;
 document.getElementById('icon-trophy').src = ASSET_MANIFEST.icons.trophy;
@@ -88,6 +92,7 @@ preloadImages([
 createSnowfall(document.getElementById('snowfall-canvas'));
 const fx = new ParticleFX(document.getElementById('fx-canvas'));
 const sound = new SoundManager();
+const tts = new TTSManager();
 
 const snowballGame = new SnowballGame(arenaCanvas, {
   sound,
@@ -104,9 +109,18 @@ const snowballGame = new SnowballGame(arenaCanvas, {
 });
 snowballGame.loadSprites();
 
-// Audio toggles (no autoplay)
+// Audio & TTS toggles (no autoplay)
+btnTts.addEventListener('click', () => {
+  tts.unlock();
+  const next = !tts.enabled;
+  tts.setEnabled(next);
+  iconTts.src = next ? ASSET_MANIFEST.icons.speechOn : ASSET_MANIFEST.icons.speechOff;
+  btnTts.classList.toggle('is-muted', !next);
+});
+
 btnSfx.addEventListener('click', () => {
   sound.unlock();
+  tts.unlock();
   const next = !sound.sfxEnabled;
   sound.setSfx(next);
   iconSfx.src = next ? ASSET_MANIFEST.icons.soundOn : ASSET_MANIFEST.icons.soundOff;
@@ -115,6 +129,7 @@ btnSfx.addEventListener('click', () => {
 
 btnMusic.addEventListener('click', () => {
   sound.unlock();
+  tts.unlock();
   const next = !sound.musicEnabled;
   sound.setMusic(next);
   btnMusic.classList.toggle('is-muted', !next);
@@ -138,6 +153,10 @@ function setDialogue(speaker, text, portrait, activeCharKey) {
   dialogueSpeaker.textContent = speaker;
   dialogueText.textContent = text;
   dialoguePanel.hidden = false;
+
+  if (activeCharKey) {
+    tts.speak(activeCharKey, text);
+  }
 }
 
 function runCelebrationShow() {
@@ -174,6 +193,7 @@ function goToScene(next) {
   state.scene = next;
   snowballGame.stop();
   clearCelebrationTimers();
+  tts.stop();
 
   // Reset visibility
   titleBlock.hidden = true;
@@ -228,6 +248,10 @@ function goToScene(next) {
     primaryCta.hidden = false;
     primaryCta.textContent = 'OPEN YOUR 2027 GIFT';
     runCelebrationShow();
+    tts.speak(
+      'twinkle',
+      'Happy New Year 2027! The snowballs have stopped, but the celebrations are just beginning!'
+    );
   } else if (next === 'card') {
     backdrop.src = ASSET_MANIFEST.environments['ENV-OPN-01'];
     cardView.hidden = false;
@@ -266,6 +290,7 @@ function renderIntroStep() {
 // Event Wiring
 primaryCta.addEventListener('click', (e) => {
   sound.unlock();
+  tts.unlock();
   const r = e.currentTarget.getBoundingClientRect();
   fx.spawnSparkles(r.left + r.width / 2, r.top, 14);
 
@@ -286,6 +311,7 @@ primaryCta.addEventListener('click', (e) => {
 nameForm.addEventListener('submit', (e) => {
   e.preventDefault();
   sound.unlock();
+  tts.unlock();
   const raw = nameInput.value.trim();
   state.visitorName = raw || 'Friend';
   goToScene('intro');
@@ -322,6 +348,8 @@ btnShareCard.addEventListener('click', async () => {
 
 btnPlayAgain.addEventListener('click', () => {
   sound.unlock();
+  tts.unlock();
+  tts.stop();
   goToScene('game');
 });
 
@@ -330,6 +358,7 @@ document.querySelectorAll('.char-slot').forEach((slot) => {
   slot.addEventListener('click', () => {
     if (state.scene !== 'opening') return;
     sound.unlock();
+    tts.unlock();
     const key = slot.dataset.char;
     const rect = slot.getBoundingClientRect();
     fx.spawnSparkles(rect.left + rect.width / 2, rect.top + rect.height * 0.35, 14);
