@@ -31,6 +31,8 @@ const charsLayer = document.getElementById('characters-layer');
 const pipEl = document.getElementById('char-pip');
 const frostyEl = document.getElementById('char-frosty');
 const twinkleEl = document.getElementById('char-twinkle');
+const gameOverBanner = document.getElementById('game-over-banner');
+const surpriseCountdown = document.getElementById('surprise-countdown');
 const celebrationBanner = document.getElementById('celebration-banner');
 
 const hudScorePill = document.getElementById('hud-score-pill');
@@ -136,7 +138,10 @@ btnMusic.addEventListener('click', () => {
 });
 
 function clearCelebrationTimers() {
-  state.celebrationTimers.forEach((id) => clearTimeout(id));
+  state.celebrationTimers.forEach((id) => {
+    clearTimeout(id);
+    clearInterval(id);
+  });
   state.celebrationTimers = [];
 }
 
@@ -163,10 +168,22 @@ function runCelebrationShow() {
   const w = window.innerWidth;
   const h = window.innerHeight;
 
+  let secondsLeft = 5;
+  surpriseCountdown.textContent = secondsLeft;
+  gameOverBanner.hidden = false;
+
+  const tickInterval = setInterval(() => {
+    secondsLeft = Math.max(0, secondsLeft - 1);
+    surpriseCountdown.textContent = secondsLeft;
+  }, 1000);
+  state.celebrationTimers.push(tickInterval);
+
   // 5-second anticipatory pause before the grand explosion & TTS
   const pauseTimer = setTimeout(() => {
+    clearInterval(tickInterval);
     if (state.scene !== 'celebration') return;
 
+    gameOverBanner.hidden = true;
     celebrationBanner.hidden = false;
     bottomDock.hidden = false;
     primaryCta.hidden = false;
@@ -226,6 +243,7 @@ function goToScene(next) {
   titleBlock.hidden = true;
   charsLayer.hidden = true;
   arenaCanvas.hidden = true;
+  gameOverBanner.hidden = true;
   celebrationBanner.hidden = true;
   nameCard.hidden = true;
   cardView.hidden = true;
