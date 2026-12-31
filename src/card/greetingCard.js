@@ -1,9 +1,8 @@
 import { ASSET_MANIFEST } from '../assets/manifest.js';
 
 /**
- * Standalone 1200x800 PNG Personal Greeting Card Renderer
- * - Gives the personal New Year wish visual priority over game statistics
- * - Uses local images and locally hosted Fredoka / Nunito Sans fonts
+ * Standalone 1200x800 PNG Greeting Card Renderer
+ * Option 3: The Photobombing Group Card (warm personal wish + comic speech bubbles)
  */
 
 function loadImg(src) {
@@ -41,6 +40,47 @@ function drawWrappedCentered(ctx, text, x, startY, maxWidth, lineHeight) {
   return y;
 }
 
+function drawSpeechBubble(ctx, { cx, cy, w, h, tailX, tailY, borderColor, speakerColor, speaker, line, tilt = 0 }) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(tilt);
+
+  // Tail
+  ctx.fillStyle = '#F7FBFF';
+  ctx.strokeStyle = borderColor;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-12, h * 0.35);
+  ctx.lineTo(tailX - cx, tailY - cy);
+  ctx.lineTo(14, h * 0.35);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Bubble body
+  drawRoundedRect(ctx, -w / 2, -h / 2, w, h, 18);
+  ctx.fillStyle = '#F7FBFF';
+  ctx.shadowColor = 'rgba(16, 29, 56, 0.45)';
+  ctx.shadowBlur = 10;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = borderColor;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Speaker & line
+  ctx.textAlign = 'center';
+  ctx.font = '700 13px Fredoka, sans-serif';
+  ctx.fillStyle = speakerColor;
+  ctx.fillText(speaker.toUpperCase(), 0, -h / 2 + 20);
+
+  ctx.font = '700 15px "Nunito Sans", sans-serif';
+  ctx.fillStyle = '#293449';
+  drawWrappedCentered(ctx, line, 0, -h / 2 + 40, w - 22, 18);
+
+  ctx.restore();
+}
+
 export async function renderGreetingCard({ name }) {
   if (document.fonts && document.fonts.ready) {
     await document.fonts.ready;
@@ -53,8 +93,8 @@ export async function renderGreetingCard({ name }) {
 
   const [bg, frosty, pip, twinkle] = await Promise.all([
     loadImg(ASSET_MANIFEST.environments['ENV-OPN-01']),
-    loadImg(ASSET_MANIFEST.characters.frosty.idle),
-    loadImg(ASSET_MANIFEST.characters.pip.idle),
+    loadImg(ASSET_MANIFEST.characters.frosty.talking),
+    loadImg(ASSET_MANIFEST.characters.pip.taunting),
     loadImg(ASSET_MANIFEST.characters.twinkle.celebrating),
   ]);
 
@@ -70,24 +110,24 @@ export async function renderGreetingCard({ name }) {
 
   const grad = ctx.createLinearGradient(0, 0, 0, 800);
   grad.addColorStop(0, 'rgba(16, 29, 56, 0.72)');
-  grad.addColorStop(0.55, 'rgba(21, 42, 80, 0.45)');
+  grad.addColorStop(0.55, 'rgba(21, 42, 80, 0.42)');
   grad.addColorStop(1, 'rgba(16, 29, 56, 0.78)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 1200, 800);
 
   // Outer golden border
-  ctx.strokeStyle = 'rgba(255, 209, 102, 0.72)';
+  ctx.strokeStyle = 'rgba(255, 209, 102, 0.75)';
   ctx.lineWidth = 5;
   drawRoundedRect(ctx, 22, 22, 1156, 756, 28);
   ctx.stroke();
 
-  // Festive firework bursts & scattered confetti
+  // Fireworks & scattered confetti
   const colors = ['#FF75A9', '#FFD166', '#85D9A4', '#66C9ED', '#FFE7A3'];
   const bursts = [
-    { x: 115, y: 110, r: 54 },
-    { x: 1085, y: 110, r: 54 },
-    { x: 96, y: 270, r: 32 },
-    { x: 1104, y: 270, r: 32 },
+    { x: 115, y: 110, r: 52 },
+    { x: 1085, y: 110, r: 52 },
+    { x: 96, y: 260, r: 30 },
+    { x: 1104, y: 260, r: 30 },
   ];
   bursts.forEach((b, bi) => {
     for (let i = 0; i < 14; i++) {
@@ -95,15 +135,14 @@ export async function renderGreetingCard({ name }) {
       const dist = b.r * (0.45 + (i % 3) * 0.25);
       ctx.fillStyle = colors[(i + bi) % colors.length];
       ctx.beginPath();
-      ctx.arc(b.x + Math.cos(a) * dist, b.y + Math.sin(a) * dist, 4.2, 0, Math.PI * 2);
+      ctx.arc(b.x + Math.cos(a) * dist, b.y + Math.sin(a) * dist, 4, 0, Math.PI * 2);
       ctx.fill();
     }
   });
 
   const confettiPieces = [
-    [68, 410, 0.4], [128, 480, -0.5], [1072, 410, -0.4], [1128, 490, 0.6],
-    [350, 680, 0.3], [460, 710, -0.4], [740, 710, 0.5], [855, 675, -0.3],
-    [290, 72, 0.2], [910, 72, -0.2],
+    [68, 355, 0.4], [190, 310, -0.5], [1015, 315, 0.5], [1125, 350, -0.4],
+    [310, 665, 0.3], [360, 725, -0.4], [895, 725, 0.4], [285, 68, 0.2], [915, 68, -0.2],
   ];
   confettiPieces.forEach(([cx, cy, rot], idx) => {
     ctx.save();
@@ -116,16 +155,16 @@ export async function renderGreetingCard({ name }) {
 
   // 2. Dramatic New Year Header
   ctx.textAlign = 'center';
-  ctx.font = '700 54px Fredoka, sans-serif';
+  ctx.font = '700 52px Fredoka, sans-serif';
   ctx.fillStyle = '#FFD166';
   ctx.shadowColor = 'rgba(16, 29, 56, 0.9)';
   ctx.shadowBlur = 16;
-  ctx.fillText('HAPPY NEW YEAR 2027!', 600, 96);
+  ctx.fillText('HAPPY NEW YEAR 2027!', 600, 88);
   ctx.shadowBlur = 0;
 
-  // 3. Central Personal Message Panel (visual priority)
+  // 3. Central Personal Message Panel
   ctx.save();
-  drawRoundedRect(ctx, 185, 128, 830, 456, 28);
+  drawRoundedRect(ctx, 250, 114, 700, 412, 26);
   ctx.fillStyle = 'rgba(247, 251, 255, 0.95)';
   ctx.fill();
   ctx.lineWidth = 3.5;
@@ -133,63 +172,46 @@ export async function renderGreetingCard({ name }) {
   ctx.stroke();
   ctx.restore();
 
-  let y = 176;
+  let y = 160;
   ctx.textAlign = 'center';
 
-  // Dear [Name],
-  ctx.font = '700 30px Fredoka, sans-serif';
+  ctx.font = '700 29px Fredoka, sans-serif';
   ctx.fillStyle = '#152A50';
   ctx.fillText(`Dear ${name},`, 600, y);
-  y += 40;
-
-  // A little wish for you…
-  ctx.font = '700 24px Fredoka, sans-serif';
-  ctx.fillStyle = '#D94680';
-  ctx.fillText('A little wish for you…', 600, y);
-  y += 40;
-
-  // Paragraph 1
-  ctx.font = '600 21px "Nunito Sans", sans-serif';
-  ctx.fillStyle = '#293449';
-  y = drawWrappedCentered(
-    ctx,
-    'May you shine like the full moon, radiate happiness like the Sun, and sparkle like the stars.',
-    600,
-    y,
-    740,
-    30
-  );
-  y += 12;
-
-  // Paragraph 2
-  y = drawWrappedCentered(
-    ctx,
-    'May your days be filled with laughter, your dreams find their wings, and your year bring countless little reasons to smile.',
-    600,
-    y,
-    740,
-    30
-  );
-  y += 18;
-
-  // Here's to a wonderful 2027!
-  ctx.font = '700 24px Fredoka, sans-serif';
-  ctx.fillStyle = '#152A50';
-  ctx.fillText("Here's to a wonderful 2027!", 600, y);
   y += 38;
 
-  // Closing & Signature
-  ctx.font = '600 19px "Nunito Sans", sans-serif';
+  ctx.font = '700 22px Fredoka, sans-serif';
+  ctx.fillStyle = '#D94680';
+  ctx.fillText('A little wish for you…', 600, y);
+  y += 38;
+
+  ctx.font = '600 20px "Nunito Sans", sans-serif';
   ctx.fillStyle = '#293449';
-  ctx.fillText('With warm wishes and a little bit of magic,', 600, y);
+  y = drawWrappedCentered(
+    ctx,
+    'May your 2027 shine like the full moon, stay delightfully weird, and bring you a million reasons to laugh out loud (even when things go hilariously sideways like Frostville!).',
+    600,
+    y,
+    635,
+    29
+  );
+  y += 14;
+
+  ctx.font = '700 22px Fredoka, sans-serif';
+  ctx.fillStyle = '#152A50';
+  ctx.fillText("Here's to a wonderful, chaotic 2027!", 600, y);
   y += 36;
 
-  ctx.font = '700 27px Fredoka, sans-serif';
+  ctx.font = '600 18px "Nunito Sans", sans-serif';
+  ctx.fillStyle = '#293449';
+  ctx.fillText('With warm wishes and a little bit of magic,', 600, y);
+  y += 34;
+
+  ctx.font = '700 25px Fredoka, sans-serif';
   ctx.fillStyle = '#D94680';
   ctx.fillText('From one and only Shagun Thakur 🤓😎', 600, y);
-  y += 30;
 
-  // 4. Supporting Characters framing the lower corners (never competing with the message)
+  // 4. Photobombing Characters along the bottom
   const drawChar = (img, cx, bottomY, targetH) => {
     if (!img) return;
     const w = (img.width / img.height) * targetH;
@@ -200,9 +222,52 @@ export async function renderGreetingCard({ name }) {
     ctx.restore();
   };
 
-  drawChar(pip, 118, 766, 185);
-  drawChar(twinkle, 250, 756, 140);
-  drawChar(frosty, 1078, 770, 215);
+  drawChar(pip, 130, 765, 210);
+  drawChar(twinkle, 480, 770, 160);
+  drawChar(frosty, 1065, 770, 240);
+
+  // 5. Comic Photobomb Speech Bubbles
+  drawSpeechBubble(ctx, {
+    cx: 138,
+    cy: 472,
+    w: 205,
+    h: 76,
+    tailX: 135,
+    tailY: 560,
+    borderColor: '#66C9ED',
+    speakerColor: '#152A50',
+    speaker: 'Pip',
+    line: `"I wasn't even trying, ${name}!!"`,
+    tilt: -0.04,
+  });
+
+  drawSpeechBubble(ctx, {
+    cx: 1055,
+    cy: 452,
+    w: 205,
+    h: 74,
+    tailX: 1060,
+    tailY: 540,
+    borderColor: '#FF75A9',
+    speakerColor: '#D94680',
+    speaker: 'Frosty',
+    line: '"Wait—is the camera on?!"',
+    tilt: 0.04,
+  });
+
+  drawSpeechBubble(ctx, {
+    cx: 740,
+    cy: 655,
+    w: 270,
+    h: 72,
+    tailX: 560,
+    tailY: 675,
+    borderColor: '#FFD166',
+    speakerColor: '#B87A00',
+    speaker: 'Twinkle',
+    line: '"MORE HAPPINESS! LESS BORING!"',
+    tilt: -0.02,
+  });
 
   return canvas;
 }
