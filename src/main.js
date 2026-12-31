@@ -59,10 +59,8 @@ const dialogueText = document.getElementById('dialogue-text');
 const primaryCta = document.getElementById('btn-primary-cta');
 
 const btnTts = document.getElementById('btn-tts');
-const btnMusic = document.getElementById('btn-music');
 const btnSfx = document.getElementById('btn-sfx');
 const iconTts = document.getElementById('icon-tts');
-const iconMusic = document.getElementById('icon-music');
 const iconSfx = document.getElementById('icon-sfx');
 
 // Bind initial assets & icons
@@ -72,7 +70,6 @@ frostyEl.src = ASSET_MANIFEST.characters.frosty.idle;
 twinkleEl.src = ASSET_MANIFEST.characters.twinkle.idle;
 
 iconTts.src = ASSET_MANIFEST.icons.speechOn;
-iconMusic.src = ASSET_MANIFEST.icons.musicOn;
 iconSfx.src = ASSET_MANIFEST.icons.soundOn;
 document.getElementById('icon-trophy').src = ASSET_MANIFEST.icons.trophy;
 document.getElementById('icon-timer').src = ASSET_MANIFEST.icons.timer;
@@ -127,14 +124,6 @@ btnSfx.addEventListener('click', () => {
   sound.setSfx(next);
   iconSfx.src = next ? ASSET_MANIFEST.icons.soundOn : ASSET_MANIFEST.icons.soundOff;
   btnSfx.classList.toggle('is-muted', !next);
-});
-
-btnMusic.addEventListener('click', () => {
-  sound.unlock();
-  tts.unlock();
-  const next = !sound.musicEnabled;
-  sound.setMusic(next);
-  btnMusic.classList.toggle('is-muted', !next);
 });
 
 function clearCelebrationTimers() {

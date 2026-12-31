@@ -9,10 +9,7 @@ export class SoundManager {
   constructor() {
     this.ctx = null;
     this.sfxEnabled = true;
-    this.musicEnabled = true;
     this.unlocked = false;
-    this._musicTimer = null;
-    this._step = 0;
   }
 
   unlock() {
@@ -24,20 +21,10 @@ export class SoundManager {
       this.ctx.resume().catch(() => {});
     }
     this.unlocked = true;
-    if (this.musicEnabled) this._startMusicLoop();
   }
 
   setSfx(enabled) {
     this.sfxEnabled = Boolean(enabled);
-  }
-
-  setMusic(enabled) {
-    this.musicEnabled = Boolean(enabled);
-    if (this.musicEnabled && this.unlocked) {
-      this._startMusicLoop();
-    } else {
-      this._stopMusicLoop();
-    }
   }
 
   playThrow() {
@@ -164,66 +151,5 @@ export class SoundManager {
       osc.start(now + 0.08 + i * 0.07);
       osc.stop(now + 0.08 + i * 0.07 + 0.78);
     });
-  }
-
-  /** Upbeat New Year Party synth loop (bouncy bass + festive melody + soft beat) */
-  _startMusicLoop() {
-    if (this._musicTimer || !this.ctx) return;
-
-    // 16-step cheerful New Year party phrase (C major / F / G)
-    const melody = [
-      523.25, 659.25, 783.99, 659.25,
-      880.00, 783.99, 659.25, 523.25,
-      587.33, 698.46, 880.00, 783.99,
-      659.25, 783.99, 1046.5, 783.99,
-    ];
-    const bass = [
-      130.81, 0, 196.00, 0,
-      174.61, 0, 130.81, 0,
-      146.83, 0, 196.00, 0,
-      130.81, 196.00, 261.63, 0,
-    ];
-
-    const playStep = () => {
-      if (!this.musicEnabled || !this.ctx) return;
-      const now = this.ctx.currentTime;
-      const idx = this._step % melody.length;
-
-      // Cheerful party bell/lead
-      const lead = this.ctx.createOscillator();
-      const leadGain = this.ctx.createGain();
-      lead.type = 'triangle';
-      lead.frequency.setValueAtTime(melody[idx], now);
-      leadGain.gain.setValueAtTime(0.045, now);
-      leadGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-      lead.connect(leadGain).connect(this.ctx.destination);
-      lead.start(now);
-      lead.stop(now + 0.21);
-
-      // Bouncy party bass
-      if (bass[idx] > 0) {
-        const bOsc = this.ctx.createOscillator();
-        const bGain = this.ctx.createGain();
-        bOsc.type = 'sine';
-        bOsc.frequency.setValueAtTime(bass[idx], now);
-        bGain.gain.setValueAtTime(0.06, now);
-        bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
-        bOsc.connect(bGain).connect(this.ctx.destination);
-        bOsc.start(now);
-        bOsc.stop(now + 0.2);
-      }
-
-      this._step += 1;
-    };
-
-    playStep();
-    this._musicTimer = setInterval(playStep, 230);
-  }
-
-  _stopMusicLoop() {
-    if (this._musicTimer) {
-      clearInterval(this._musicTimer);
-      this._musicTimer = null;
-    }
   }
 }
