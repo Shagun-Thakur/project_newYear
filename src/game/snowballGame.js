@@ -353,11 +353,12 @@ export class SnowballGame {
     // Midnight Panic banner in last 5 seconds
     if (this.timeLeft <= 5 && this.timeLeft > 0) {
       ctx.save();
-      ctx.font = '700 26px Fredoka, sans-serif';
+      const panicSize = Math.min(26, Math.max(16, Math.floor(this.width * 0.052)));
+      ctx.font = `700 ${panicSize}px Fredoka, sans-serif`;
       ctx.textAlign = 'center';
       ctx.fillStyle = '#FF75A9';
       ctx.strokeStyle = '#101D38';
-      ctx.lineWidth = 5;
+      ctx.lineWidth = 4;
       const panicMsg = 'MIDNIGHT PANIC!! THROW FASTER!!';
       ctx.strokeText(panicMsg, this.width / 2, 92);
       ctx.fillText(panicMsg, this.width / 2, 92);

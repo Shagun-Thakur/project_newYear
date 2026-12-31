@@ -76,6 +76,8 @@ body {
   color: var(--color-snow-white);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 [hidden] {
@@ -140,7 +142,7 @@ body {
   height: 100%;
   z-index: 4;
   cursor: crosshair;
-  touch-action: manipulation;
+  touch-action: none;
 }
 
 /* Top Bar */
@@ -149,7 +151,7 @@ body {
   z-index: 8;
   width: 100%;
   max-width: 1200px;
-  padding: 14px 20px 0;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 20px 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -397,6 +399,7 @@ body {
   position: relative;
   transition: transform 0.08s ease;
   user-select: none;
+  touch-action: manipulation;
 }
 
 .smash-iceball:active {
@@ -560,6 +563,8 @@ body {
 
 .center-card--wide {
   width: min(94vw, 760px);
+  max-height: 90dvh;
+  overflow-y: auto;
 }
 
 .center-card h2 {
@@ -620,7 +625,7 @@ body {
   z-index: 6;
   width: 100%;
   max-width: 740px;
-  padding: 0 20px clamp(18px, 3.5vh, 32px);
+  padding: 0 20px calc(clamp(18px, 3.5vh, 32px) + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   align-items: center;

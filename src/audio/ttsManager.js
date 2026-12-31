@@ -24,7 +24,8 @@ export class TTSManager {
     this.enabled = true;
     this.unlocked = false;
     this.voices = [];
-    this._currentAudio = null;
+    this._player = typeof Audio !== 'undefined' ? new Audio() : null;
+    this._activeDone = null;
 
     if (this.supported) {
       this._loadVoices();
@@ -49,6 +50,16 @@ export class TTSManager {
   unlock() {
     this.unlocked = true;
     this._loadVoices();
+    // Unlock persistent Audio element on iOS/Android inside user gesture
+    if (this._player && !this._player.src) {
+      try {
+        this._player.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+        const p = this._player.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch {
+        // Ignore
+      }
+    }
   }
 
   setEnabled(enabled) {
@@ -59,17 +70,17 @@ export class TTSManager {
   }
 
   stop() {
-    if (this._currentAudio) {
+    if (this._player) {
       try {
-        this._currentAudio.pause();
-        this._currentAudio.currentTime = 0;
-        this._currentAudio.onended = null;
-        this._currentAudio.onerror = null;
+        this._player.pause();
+        this._player.currentTime = 0;
+        this._player.onended = null;
+        this._player.onerror = null;
       } catch {
         // Ignore audio cleanup errors
       }
-      this._currentAudio = null;
     }
+    this._activeDone = null;
     if (this.supported) {
       try {
         window.speechSynthesis.cancel();
@@ -91,28 +102,32 @@ export class TTSManager {
     this.stop();
 
     const clipUrl = clipKey && ASSET_MANIFEST.voices ? ASSET_MANIFEST.voices[clipKey] : null;
-    if (clipUrl) {
+    if (clipUrl && this._player) {
       try {
-        const audio = new Audio(clipUrl);
+        const audio = this._player;
         audio.volume = 1.0;
-        this._currentAudio = audio;
         let settled = false;
         const done = (ok) => {
           if (settled) return;
           settled = true;
-          if (this._currentAudio === audio) this._currentAudio = null;
           if (typeof onEnd === 'function') onEnd(ok);
         };
+        this._activeDone = done;
         audio.onended = () => done(true);
         audio.onerror = () => {
-          this._currentAudio = null;
-          this._speakFallback(characterKey, text, onEnd);
+          if (!settled) {
+            settled = true;
+            this._speakFallback(characterKey, text, onEnd);
+          }
         };
+        audio.src = clipUrl;
         const playPromise = audio.play();
         if (playPromise && typeof playPromise.catch === 'function') {
           playPromise.catch(() => {
-            this._currentAudio = null;
-            this._speakFallback(characterKey, text, onEnd);
+            if (!settled) {
+              settled = true;
+              this._speakFallback(characterKey, text, onEnd);
+            }
           });
         }
         return;
