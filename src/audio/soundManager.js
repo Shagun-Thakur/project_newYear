@@ -25,6 +25,7 @@ export class SoundManager {
 
   setSfx(enabled) {
     this.sfxEnabled = Boolean(enabled);
+    if (!this.sfxEnabled) this.stopDiscoBeat();
   }
 
   playThrow() {
@@ -90,6 +91,92 @@ export class SoundManager {
       osc.start(now + i * 0.11);
       osc.stop(now + i * 0.11 + 0.3);
     });
+  }
+
+  /** Rising-pitch ice crack SFX for tapping the giant 2026 block */
+  playIceCrack(step = 1) {
+    if (!this.sfxEnabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    const base = 260 + step * 75;
+    osc.frequency.setValueAtTime(base, now);
+    osc.frequency.exponentialRampToValueAtTime(base * 1.45, now + 0.09);
+    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+    osc.connect(gain).connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.12);
+  }
+
+  /** Warm, punchy disco rave beat (sub-bass kick + crisp clap + funky bass) */
+  startDiscoBeat() {
+    if (!this.sfxEnabled || !this.ctx || this._discoTimer) return;
+    let beatStep = 0;
+    const bassNotes = [65.41, 0, 65.41, 77.78, 87.31, 0, 98.0, 77.78];
+
+    const tick = () => {
+      if (!this.sfxEnabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+
+      // Four-on-the-floor warm kick on even steps
+      if (beatStep % 2 === 0) {
+        const kick = this.ctx.createOscillator();
+        const kGain = this.ctx.createGain();
+        kick.type = 'sine';
+        kick.frequency.setValueAtTime(115, now);
+        kick.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+        kGain.gain.setValueAtTime(0.28, now);
+        kGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        kick.connect(kGain).connect(this.ctx.destination);
+        kick.start(now);
+        kick.stop(now + 0.17);
+      }
+
+      // Soft clap/snare on backbeats (steps 2, 6)
+      if (beatStep % 4 === 2) {
+        const bufSize = Math.floor(this.ctx.sampleRate * 0.08);
+        const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.3));
+        }
+        const clap = this.ctx.createBufferSource();
+        clap.buffer = buf;
+        const cGain = this.ctx.createGain();
+        cGain.gain.setValueAtTime(0.11, now);
+        cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        clap.connect(cGain).connect(this.ctx.destination);
+        clap.start(now);
+      }
+
+      // Warm groovy sub-bassline
+      const bFreq = bassNotes[beatStep % bassNotes.length];
+      if (bFreq > 0) {
+        const bass = this.ctx.createOscillator();
+        const bGain = this.ctx.createGain();
+        bass.type = 'triangle';
+        bass.frequency.setValueAtTime(bFreq, now);
+        bGain.gain.setValueAtTime(0.12, now);
+        bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        bass.connect(bGain).connect(this.ctx.destination);
+        bass.start(now);
+        bass.stop(now + 0.19);
+      }
+
+      beatStep += 1;
+    };
+
+    tick();
+    this._discoTimer = setInterval(tick, 240);
+  }
+
+  stopDiscoBeat() {
+    if (this._discoTimer) {
+      clearInterval(this._discoTimer);
+      this._discoTimer = null;
+    }
   }
 
   playFanfare() {

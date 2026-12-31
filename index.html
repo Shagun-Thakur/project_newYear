@@ -15,6 +15,13 @@
       <canvas id="arena-canvas" class="arena-canvas" hidden></canvas>
       <canvas id="fx-canvas" class="vfx-canvas vfx-canvas--fx" aria-hidden="true"></canvas>
 
+      <!-- Disco Rave Spotlights & Ball -->
+      <div id="disco-lights" class="disco-lights" hidden aria-hidden="true">
+        <div class="disco-beam disco-beam--1"></div>
+        <div class="disco-beam disco-beam--2"></div>
+        <div class="disco-ball"></div>
+      </div>
+
       <header class="top-controls">
         <div class="hud-group">
           <div id="hud-score-pill" class="hud-pill" hidden>
@@ -89,20 +96,27 @@
         </form>
       </section>
 
-      <!-- Post-Game 5s Countdown Banner -->
+      <!-- Post-Game Interactive Smash 2026 Boss -->
       <section id="game-over-banner" class="celebration-banner" hidden aria-label="Game Over">
         <h2 class="celebration-title">Game Over!</h2>
         <p class="celebration-subtitle">
-          <span id="surprise-status-text">Loading the surprise... sweeping up snowballs...</span>
-          <span id="surprise-countdown">5</span>s
+          <span id="surprise-status-text">2026 WON'T LEAVE! TAP THE ICE-BALL TO SMASH IT!</span>
         </p>
       </section>
 
-      <!-- Grand New Year 2027 Celebration (post-game) -->
+      <div id="smash-2026-stage" class="smash-stage" hidden>
+        <button id="smash-2026-btn" class="smash-iceball" type="button" aria-label="Tap to smash 2026">
+          <span class="smash-year">2026</span>
+          <span id="smash-cracks" class="smash-cracks"></span>
+          <span id="smash-taps-left" class="smash-taps-left">5 TAPS LEFT</span>
+        </button>
+      </div>
+
+      <!-- Grand New Year 2027 Disco Rave Banner -->
       <section id="celebration-banner" class="celebration-banner" hidden aria-label="New Year Celebration">
         <h2 class="celebration-title">HAPPY NEW YEAR 2027!</h2>
         <p class="celebration-subtitle">
-          The snowballs have stopped… but the celebrations are just beginning!
+          Tap anywhere for fireworks &amp; character flips!
         </p>
       </section>
 

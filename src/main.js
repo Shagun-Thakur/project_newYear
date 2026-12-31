@@ -8,7 +8,7 @@ import { renderGreetingCard } from './card/greetingCard.js';
 
 /**
  * Visitor Journey State Machine:
- * opening -> name -> intro -> game -> celebration -> card
+ * opening -> name -> intro -> game -> smash2026 -> rave -> card
  */
 
 const state = {
@@ -18,12 +18,14 @@ const state = {
   hits: 0,
   misses: 0,
   introStep: 0,
+  smashTaps: 0,
   cardBlob: null,
   cardDataUrl: '',
   celebrationTimers: [],
 };
 
 // Elements
+const stageEl = document.querySelector('.scene-stage');
 const backdrop = document.getElementById('scene-backdrop');
 const arenaCanvas = document.getElementById('arena-canvas');
 const titleBlock = document.getElementById('title-block');
@@ -31,9 +33,12 @@ const charsLayer = document.getElementById('characters-layer');
 const pipEl = document.getElementById('char-pip');
 const frostyEl = document.getElementById('char-frosty');
 const twinkleEl = document.getElementById('char-twinkle');
+const discoLights = document.getElementById('disco-lights');
 const gameOverBanner = document.getElementById('game-over-banner');
-const surpriseStatusText = document.getElementById('surprise-status-text');
-const surpriseCountdown = document.getElementById('surprise-countdown');
+const smashStage = document.getElementById('smash-2026-stage');
+const smashBtn = document.getElementById('smash-2026-btn');
+const smashCracks = document.getElementById('smash-cracks');
+const smashTapsLeft = document.getElementById('smash-taps-left');
 const celebrationBanner = document.getElementById('celebration-banner');
 
 const hudScorePill = document.getElementById('hud-score-pill');
@@ -107,12 +112,11 @@ const snowballGame = new SnowballGame(arenaCanvas, {
     state.score = score;
     state.hits = hits;
     state.misses = misses;
-    goToScene('celebration');
+    goToScene('smash2026');
   },
 });
 snowballGame.loadSprites();
 
-// Audio & TTS toggles (no autoplay)
 btnTts.addEventListener('click', () => {
   tts.unlock();
   const next = !tts.enabled;
@@ -157,99 +161,30 @@ function setDialogue(speaker, text, portrait, activeCharKey, clipKey = null) {
   }
 }
 
-function runCelebrationShow() {
+function triggerRaveFireworks() {
   const w = window.innerWidth;
   const h = window.innerHeight;
-
-  const loadingLines = {
-    5: 'Loading the surprise... sweeping up snowballs...',
-    4: "Loading the surprise... hiding Pip's snowball stash...",
-    3: 'Loading the surprise... untangling 2027 fairy lights...',
-    2: 'Loading the surprise... convincing Frosty not to melt...',
-    1: 'HOLD YOUR HATS...',
-    0: 'HOLD YOUR HATS...',
-  };
-
-  let secondsLeft = 5;
-  surpriseCountdown.textContent = secondsLeft;
-  surpriseStatusText.textContent = loadingLines[5];
-  gameOverBanner.hidden = false;
-  sound.playGameOver();
-
-  const tickInterval = setInterval(() => {
-    secondsLeft = Math.max(0, secondsLeft - 1);
-    surpriseCountdown.textContent = secondsLeft;
-    surpriseStatusText.textContent = loadingLines[secondsLeft] || loadingLines[1];
-  }, 1000);
-  state.celebrationTimers.push(tickInterval);
-
-  // 5-second anticipatory pause before the grand explosion & TTS
-  const pauseTimer = setTimeout(() => {
-    clearInterval(tickInterval);
-    if (state.scene !== 'celebration') return;
-
-    gameOverBanner.hidden = true;
-    celebrationBanner.hidden = false;
-    bottomDock.hidden = false;
-    primaryCta.hidden = false;
-    primaryCta.textContent = 'OPEN YOUR 2027 GIFT';
-
-    // Huge confetti explosion + fireworks + grand sound
-    fx.spawnConfetti(w * 0.2, h * 0.35, 65);
-    fx.spawnConfetti(w * 0.5, h * 0.25, 80);
-    fx.spawnConfetti(w * 0.8, h * 0.35, 65);
-    fx.spawnFirework(w * 0.22, h * 0.22, 46);
-    fx.spawnFirework(w * 0.78, h * 0.22, 46);
-    sound.playGrandCelebration();
-
-    const t1 = setTimeout(() => {
-      fx.spawnFirework(w * 0.5, h * 0.16, 52);
-      fx.spawnConfetti(w * 0.35, h * 0.3, 45);
-      fx.spawnConfetti(w * 0.65, h * 0.3, 45);
-    }, 700);
-    state.celebrationTimers.push(t1);
-
-    // Excited, enthusiastic, childish TTS reading everything that's written
-    let transitioned = false;
-    const finishToCard = () => {
-      if (transitioned || state.scene !== 'celebration') return;
-      transitioned = true;
-      const tDone = setTimeout(() => {
-        if (state.scene === 'celebration') goToScene('card');
-      }, 900);
-      state.celebrationTimers.push(tDone);
-    };
-
-    tts.speak(
-      'excited_child',
-      'HAPPY NEW YEAR 2027! Have a great year ahead',
-      (spoke) => {
-        if (spoke) {
-          finishToCard();
-        } else {
-          // Fallback if TTS is muted or unsupported
-          const tFallback = setTimeout(finishToCard, 3500);
-          state.celebrationTimers.push(tFallback);
-        }
-      },
-      'celebration_2027'
-    );
-  }, 5000);
-
-  state.celebrationTimers.push(pauseTimer);
+  fx.spawnConfetti(w * 0.2, h * 0.35, 60);
+  fx.spawnConfetti(w * 0.5, h * 0.25, 75);
+  fx.spawnConfetti(w * 0.8, h * 0.35, 60);
+  fx.spawnFirework(w * 0.22, h * 0.22, 46);
+  fx.spawnFirework(w * 0.78, h * 0.22, 46);
 }
 
 function goToScene(next) {
   state.scene = next;
   snowballGame.stop();
+  sound.stopDiscoBeat();
   clearCelebrationTimers();
   tts.stop();
 
-  // Reset visibility
   titleBlock.hidden = true;
   charsLayer.hidden = true;
+  charsLayer.classList.remove('is-dancing', 'is-flipping');
+  discoLights.hidden = true;
   arenaCanvas.hidden = true;
   gameOverBanner.hidden = true;
+  smashStage.hidden = true;
   celebrationBanner.hidden = true;
   nameCard.hidden = true;
   cardView.hidden = true;
@@ -286,19 +221,40 @@ function goToScene(next) {
     hudScorePill.hidden = false;
     hudTimePill.hidden = false;
     snowballGame.start();
-  } else if (next === 'celebration') {
+  } else if (next === 'smash2026') {
     backdrop.src = ASSET_MANIFEST.environments['ENV-OPN-01'];
-    // All three characters celebrate together after the 5-second pause!
+    state.smashTaps = 0;
+    smashCracks.style.opacity = '0';
+    smashTapsLeft.textContent = '5 TAPS LEFT';
+    gameOverBanner.hidden = false;
+    smashStage.hidden = false;
+    charsLayer.hidden = false;
+    frostyEl.src = ASSET_MANIFEST.characters.frosty.talking;
+    pipEl.src = ASSET_MANIFEST.characters.pip.taunting;
+    twinkleEl.src = ASSET_MANIFEST.characters.twinkle.celebrating;
+    sound.playGameOver();
+  } else if (next === 'rave') {
+    backdrop.src = ASSET_MANIFEST.environments['ENV-OPN-01'];
+    discoLights.hidden = false;
+    celebrationBanner.hidden = false;
+    charsLayer.hidden = false;
+    charsLayer.classList.add('is-dancing');
     frostyEl.src = ASSET_MANIFEST.characters.frosty.talking;
     pipEl.src = ASSET_MANIFEST.characters.pip.taunting;
     twinkleEl.src = ASSET_MANIFEST.characters.twinkle.celebrating;
 
-    charsLayer.hidden = false;
-    runCelebrationShow();
+    bottomDock.hidden = false;
+    primaryCta.hidden = false;
+    primaryCta.textContent = 'OPEN YOUR 2027 GIFT';
+
+    triggerRaveFireworks();
+    sound.playGrandCelebration();
+    sound.startDiscoBeat();
+    tts.speak('excited_child', 'HAPPY NEW YEAR 2027! Have a great year ahead', null, 'celebration_2027');
   } else if (next === 'card') {
     backdrop.src = ASSET_MANIFEST.environments['ENV-OPN-01'];
     cardView.hidden = false;
-    shareStatus.textContent = 'Preparing your 1200×800 keepsake card...';
+    shareStatus.textContent = 'Developing your 2027 Party Polaroid...';
     renderGreetingCard({
       name: state.visitorName,
       hits: state.hits,
@@ -358,7 +314,42 @@ function renderIntroStep() {
   }
 }
 
-// Event Wiring
+// Smash 2026 Ice-Ball interaction
+smashBtn.addEventListener('click', (e) => {
+  if (state.scene !== 'smash2026') return;
+  sound.unlock();
+  tts.unlock();
+  state.smashTaps += 1;
+  const left = Math.max(0, 5 - state.smashTaps);
+  smashTapsLeft.textContent = `${left} TAP${left === 1 ? '' : 'S'} LEFT`;
+  smashCracks.style.opacity = String(Math.min(1, state.smashTaps * 0.22));
+
+  const rect = e.currentTarget.getBoundingClientRect();
+  fx.spawnSparkles(rect.left + rect.width / 2, rect.top + rect.height / 2, 18);
+
+  stageEl.classList.remove('is-shaking');
+  void stageEl.offsetWidth;
+  stageEl.classList.add('is-shaking');
+
+  if (state.smashTaps < 5) {
+    sound.playIceCrack(state.smashTaps);
+  } else {
+    goToScene('rave');
+  }
+});
+
+// Interactive Disco Rave: tap anywhere for fireworks + character 360 flip
+stageEl.addEventListener('pointerdown', (e) => {
+  if (state.scene !== 'rave') return;
+  if (e.target.closest('button')) return;
+  fx.spawnFirework(e.clientX, e.clientY, 36);
+  sound.playHit(true);
+  charsLayer.classList.remove('is-flipping');
+  void charsLayer.offsetWidth;
+  charsLayer.classList.add('is-flipping');
+  setTimeout(() => charsLayer.classList.remove('is-flipping'), 560);
+});
+
 primaryCta.addEventListener('click', (e) => {
   sound.unlock();
   tts.unlock();
@@ -374,7 +365,7 @@ primaryCta.addEventListener('click', (e) => {
     } else {
       goToScene('game');
     }
-  } else if (state.scene === 'celebration') {
+  } else if (state.scene === 'rave') {
     goToScene('card');
   }
 });
@@ -394,7 +385,7 @@ btnSaveCard.addEventListener('click', () => {
   a.href = state.cardDataUrl;
   a.download = `happy-new-year-2027-${state.visitorName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
   a.click();
-  shareStatus.textContent = 'Saved PNG card!';
+  shareStatus.textContent = 'Saved Polaroid PNG!';
 });
 
 btnShareCard.addEventListener('click', async () => {
@@ -404,17 +395,17 @@ btnShareCard.addEventListener('click', async () => {
     try {
       await navigator.share({
         title: 'Happy New Year 2027!',
-        text: `A little New Year wish for ${state.visitorName} from Shagun!`,
+        text: `A little New Year Polaroid for ${state.visitorName} from Shagun!`,
         files: [file],
       });
       shareStatus.textContent = 'Shared!';
       return;
     } catch {
-      // User cancelled or share unsupported; fall back to download
+      // Fall back to download
     }
   }
   btnSaveCard.click();
-  shareStatus.textContent = 'Native sharing unavailable here — downloaded your PNG card instead!';
+  shareStatus.textContent = 'Native sharing unavailable here — downloaded your Polaroid PNG instead!';
 });
 
 btnPlayAgain.addEventListener('click', () => {
@@ -424,7 +415,6 @@ btnPlayAgain.addEventListener('click', () => {
   goToScene('game');
 });
 
-// Character click Easter egg in Opening
 document.querySelectorAll('.char-slot').forEach((slot) => {
   slot.addEventListener('click', () => {
     if (state.scene !== 'opening') return;
@@ -443,5 +433,4 @@ document.querySelectorAll('.char-slot').forEach((slot) => {
   });
 });
 
-// Boot
 goToScene('opening');
