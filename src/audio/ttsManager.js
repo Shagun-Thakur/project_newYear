@@ -80,10 +80,9 @@ export class TTSManager {
   }
 
   /**
-   * Speak a character line, preferring the pre-generated neural MP3 clip (`clipKey`),
-   * optionally speaking a dynamic visitor name before or after the clip.
+   * Speak a character line, preferring the pre-generated neural MP3 clip (`clipKey`).
    */
-  speak(characterKey, text, onEnd, clipKey = null, nameParts = null) {
+  speak(characterKey, text, onEnd, clipKey = null) {
     if (!this.enabled || !this.unlocked) {
       if (typeof onEnd === 'function') onEnd(false);
       return;
@@ -93,59 +92,33 @@ export class TTSManager {
 
     const clipUrl = clipKey && ASSET_MANIFEST.voices ? ASSET_MANIFEST.voices[clipKey] : null;
     if (clipUrl) {
-      const playClip = () => {
-        if (!this.enabled) {
-          if (typeof onEnd === 'function') onEnd(false);
-          return;
-        }
-        try {
-          const audio = new Audio(clipUrl);
-          audio.volume = 1.0;
-          this._currentAudio = audio;
-          let settled = false;
-          const done = (ok) => {
-            if (settled) return;
-            settled = true;
-            if (this._currentAudio === audio) this._currentAudio = null;
-            if (ok && nameParts && nameParts.after) {
-              this._speakFallback(characterKey, `${nameParts.after}!`, onEnd);
-            } else if (typeof onEnd === 'function') {
-              onEnd(ok);
-            }
-          };
-          audio.onended = () => done(true);
-          audio.onerror = () => {
+      try {
+        const audio = new Audio(clipUrl);
+        audio.volume = 1.0;
+        this._currentAudio = audio;
+        let settled = false;
+        const done = (ok) => {
+          if (settled) return;
+          settled = true;
+          if (this._currentAudio === audio) this._currentAudio = null;
+          if (typeof onEnd === 'function') onEnd(ok);
+        };
+        audio.onended = () => done(true);
+        audio.onerror = () => {
+          this._currentAudio = null;
+          this._speakFallback(characterKey, text, onEnd);
+        };
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {
             this._currentAudio = null;
             this._speakFallback(characterKey, text, onEnd);
-          };
-          const playPromise = audio.play();
-          if (playPromise && typeof playPromise.catch === 'function') {
-            playPromise.catch(() => {
-              this._currentAudio = null;
-              this._speakFallback(characterKey, text, onEnd);
-            });
-          }
-        } catch {
-          this._speakFallback(characterKey, text, onEnd);
+          });
         }
-      };
-
-      if (nameParts && nameParts.before && this.supported) {
-        let advanced = false;
-        const advance = () => {
-          if (advanced) return;
-          advanced = true;
-          playClip();
-        };
-        const safety = setTimeout(advance, 1200);
-        this._speakFallback(characterKey, `${nameParts.before}!`, () => {
-          clearTimeout(safety);
-          advance();
-        });
-      } else {
-        playClip();
+        return;
+      } catch {
+        // Fall back to Web Speech API
       }
-      return;
     }
 
     this._speakFallback(characterKey, text, onEnd);
