@@ -1,0 +1,13 @@
+Font Licensing Verification (Section 9.4 & 11)
+
+1. Fredoka
+   - License: SIL Open Font License, Version 1.1 (OFL-1.1)
+   - Source: Google Fonts / Fontsource (@fontsource/fredoka)
+   - Files: fredoka-600.woff2, fredoka-700.woff2
+   - Usage: Display headings, titles, and festive UI buttons. Self-hosting permitted.
+
+2. Nunito Sans
+   - License: SIL Open Font License, Version 1.1 (OFL-1.1)
+   - Source: Google Fonts / Fontsource (@fontsource/nunito-sans)
+   - Files: nunito-sans-400.woff2, nunito-sans-600.woff2, nunito-sans-700.woff2
+   - Usage: Dialogue text, body copy, score HUD, and greeting card body text. Self-hosting permitted.
