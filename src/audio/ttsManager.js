@@ -1,30 +1,19 @@
+import { ASSET_MANIFEST } from '../assets/manifest.js';
+
 /**
- * Browser-Native Web Speech API TTS Manager
- * - Animated, cartoonish voice profiles for Frosty, Pip, and Twinkle
- * - Prefers expressive/natural English system voices when available
- * - Robust voice loading with `voiceschanged`
- * - Cancels previous utterances before speaking (never queues/overlaps)
+ * Character Voice Manager
+ * - Primary: Pre-generated neural character MP3 clips (expressive & child voices)
+ * - Fallback: Browser-native Web Speech API if a clip is unavailable
+ * - Cancels previous audio/speech before playing (never queues/overlaps)
  * - No autoplay prior to first user interaction
- * - Graceful no-op on unsupported browsers
  */
 
 const PROFILES = {
-  // Energetic, friendly, animated snowman
   frosty: { pitch: 1.38, rate: 1.08, volume: 1.0 },
-  // Cheeky, fast-talking, bouncy little penguin
   pip: { pitch: 1.56, rate: 1.24, volume: 1.0 },
-  // Sparkly, bright, bubbly star mascot
   twinkle: { pitch: 1.78, rate: 1.12, volume: 1.0 },
-  // Most excited, enthusiastic, childish celebration voice
   excited_child: { pitch: 1.92, rate: 1.16, volume: 1.0 },
 };
-
-const PREFERRED_VOICE_PATTERNS = [
-  /google us english/i,
-  /google uk english female/i,
-  /aria|jenny|ana|zira|samantha|karen|tessa/i,
-  /natural|online/i,
-];
 
 export class TTSManager {
   constructor() {
@@ -35,6 +24,7 @@ export class TTSManager {
     this.enabled = true;
     this.unlocked = false;
     this.voices = [];
+    this._currentAudio = null;
 
     if (this.supported) {
       this._loadVoices();
@@ -50,9 +40,7 @@ export class TTSManager {
     if (!this.supported) return;
     try {
       const list = window.speechSynthesis.getVoices() || [];
-      if (list.length > 0) {
-        this.voices = list;
-      }
+      if (list.length > 0) this.voices = list;
     } catch {
       this.voices = [];
     }
@@ -71,38 +59,73 @@ export class TTSManager {
   }
 
   stop() {
-    if (!this.supported) return;
-    try {
-      window.speechSynthesis.cancel();
-    } catch {
-      // Ignore browser-specific cancel quirks
+    if (this._currentAudio) {
+      try {
+        this._currentAudio.pause();
+        this._currentAudio.currentTime = 0;
+        this._currentAudio.onended = null;
+        this._currentAudio.onerror = null;
+      } catch {
+        // Ignore audio cleanup errors
+      }
+      this._currentAudio = null;
+    }
+    if (this.supported) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore cancel errors
+      }
     }
   }
 
-  _pickVoice(characterKey) {
-    if (!this.voices || this.voices.length === 0) return null;
-    const enVoices = this.voices.filter((v) => /^en/i.test(v.lang || ''));
-    const pool = enVoices.length > 0 ? enVoices : this.voices;
+  /**
+   * Speak a character line, preferring the pre-generated neural MP3 clip (`clipKey`).
+   */
+  speak(characterKey, text, onEnd, clipKey = null) {
+    if (!this.enabled || !this.unlocked) {
+      if (typeof onEnd === 'function') onEnd(false);
+      return;
+    }
 
-    // Rank expressive voices first
-    const ranked = [...pool].sort((a, b) => {
-      const score = (v) => {
-        const name = v.name || '';
-        for (let i = 0; i < PREFERRED_VOICE_PATTERNS.length; i++) {
-          if (PREFERRED_VOICE_PATTERNS[i].test(name)) return PREFERRED_VOICE_PATTERNS.length - i;
+    this.stop();
+
+    const clipUrl = clipKey && ASSET_MANIFEST.voices ? ASSET_MANIFEST.voices[clipKey] : null;
+    if (clipUrl) {
+      try {
+        const audio = new Audio(clipUrl);
+        audio.volume = 1.0;
+        this._currentAudio = audio;
+        let settled = false;
+        const done = (ok) => {
+          if (settled) return;
+          settled = true;
+          if (this._currentAudio === audio) this._currentAudio = null;
+          if (typeof onEnd === 'function') onEnd(ok);
+        };
+        audio.onended = () => done(true);
+        audio.onerror = () => {
+          this._currentAudio = null;
+          this._speakFallback(characterKey, text, onEnd);
+        };
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {
+            this._currentAudio = null;
+            this._speakFallback(characterKey, text, onEnd);
+          });
         }
-        return 0;
-      };
-      return score(b) - score(a);
-    });
+        return;
+      } catch {
+        // Fall back to Web Speech API
+      }
+    }
 
-    const idxMap = { frosty: 0, pip: 1, twinkle: 2, excited_child: 2 };
-    const idx = (idxMap[characterKey] ?? 0) % ranked.length;
-    return ranked[idx] || ranked[0];
+    this._speakFallback(characterKey, text, onEnd);
   }
 
-  speak(characterKey, text, onEnd) {
-    if (!this.supported || !this.enabled || !this.unlocked) {
+  _speakFallback(characterKey, text, onEnd) {
+    if (!this.supported) {
       if (typeof onEnd === 'function') onEnd(false);
       return;
     }
@@ -112,22 +135,13 @@ export class TTSManager {
       return;
     }
 
-    this.stop();
-
     try {
       const utterance = new window.SpeechSynthesisUtterance(cleanText);
       const profile = PROFILES[characterKey] || PROFILES.frosty;
       utterance.pitch = profile.pitch;
       utterance.rate = profile.rate;
       utterance.volume = profile.volume;
-
-      const voice = this._pickVoice(characterKey);
-      if (voice) {
-        utterance.voice = voice;
-        utterance.lang = voice.lang;
-      } else {
-        utterance.lang = 'en-US';
-      }
+      utterance.lang = 'en-US';
 
       if (typeof onEnd === 'function') {
         utterance.onend = () => onEnd(true);
@@ -136,7 +150,6 @@ export class TTSManager {
 
       window.speechSynthesis.speak(utterance);
     } catch {
-      // Fail silently; written dialogue remains visible
       if (typeof onEnd === 'function') onEnd(false);
     }
   }

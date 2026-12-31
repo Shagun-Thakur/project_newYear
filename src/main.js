@@ -101,7 +101,7 @@ const snowballGame = new SnowballGame(arenaCanvas, {
     hudTime.textContent = timeLeft;
   },
   onPanicMode: () => {
-    tts.speak('pip', 'FIVE SECONDS! PANIC!!');
+    tts.speak('pip', 'FIVE SECONDS! PANIC!!', null, 'pip_panic');
   },
   onComplete: ({ score, hits, misses }) => {
     state.score = score;
@@ -138,7 +138,7 @@ function clearCelebrationTimers() {
   state.celebrationTimers = [];
 }
 
-function setDialogue(speaker, text, portrait, activeCharKey) {
+function setDialogue(speaker, text, portrait, activeCharKey, clipKey = null) {
   frostyEl.src = ASSET_MANIFEST.characters.frosty.idle;
   pipEl.src = ASSET_MANIFEST.characters.pip.idle;
   twinkleEl.src = ASSET_MANIFEST.characters.twinkle.idle;
@@ -153,7 +153,7 @@ function setDialogue(speaker, text, portrait, activeCharKey) {
   dialoguePanel.hidden = false;
 
   if (activeCharKey) {
-    tts.speak(activeCharKey, text);
+    tts.speak(activeCharKey, text, null, clipKey);
   }
 }
 
@@ -231,7 +231,8 @@ function runCelebrationShow() {
           const tFallback = setTimeout(finishToCard, 3500);
           state.celebrationTimers.push(tFallback);
         }
-      }
+      },
+      'celebration_2027'
     );
   }, 5000);
 
@@ -326,15 +327,23 @@ function renderIntroStep() {
     const line = isBoss
       ? `WAIT—THE BOSS IS HERE?! ACT NORMAL! It's time for a little New Year game, ${state.visitorName}!`
       : `STOP EVERYTHING! It's time for a little New Year game, ${state.visitorName}!`;
-    setDialogue('Frosty — Event Manager', line, ASSET_MANIFEST.characters.frosty.portrait, 'frosty');
+    setDialogue(
+      'Frosty — Event Manager',
+      line,
+      ASSET_MANIFEST.characters.frosty.portrait,
+      'frosty',
+      isBoss ? 'frosty_boss' : 'frosty_intro'
+    );
     primaryCta.textContent = 'CONTINUE';
   } else if (state.introStep === 1) {
-    const res = WEIRD_RESOLUTIONS[Math.floor(Math.random() * WEIRD_RESOLUTIONS.length)];
+    const idx = Math.floor(Math.random() * WEIRD_RESOLUTIONS.length);
+    const res = WEIRD_RESOLUTIONS[idx];
     setDialogue(
       'Twinkle — Celebration Specialist',
       `By Frostville law, your official 2027 resolution is to ${res}`,
       ASSET_MANIFEST.characters.twinkle.portrait,
-      'twinkle'
+      'twinkle',
+      `twinkle_res_${idx}`
     );
     primaryCta.textContent = 'I PROMISE!';
   } else {
@@ -342,7 +351,8 @@ function renderIntroStep() {
       'Pip — Snowball Champion',
       `If you want to know what's inside ${state.visitorName}, hit as many targets as you can in 25 seconds!`,
       ASSET_MANIFEST.characters.pip.portrait,
-      'pip'
+      'pip',
+      'pip_challenge'
     );
     primaryCta.textContent = 'THROW SNOWBALL!';
   }
@@ -424,11 +434,11 @@ document.querySelectorAll('.char-slot').forEach((slot) => {
     const rect = slot.getBoundingClientRect();
     fx.spawnSparkles(rect.left + rect.width / 2, rect.top + rect.height * 0.35, 14);
     if (key === 'frosty') {
-      setDialogue('Frosty', 'I HAVE A PLAN! I THINK!', ASSET_MANIFEST.characters.frosty.portrait, 'frosty');
+      setDialogue('Frosty', 'I HAVE A PLAN! I THINK!', ASSET_MANIFEST.characters.frosty.portrait, 'frosty', 'frosty_plan');
     } else if (key === 'pip') {
-      setDialogue('Pip', 'Rules are just suggestions!', ASSET_MANIFEST.characters.pip.portrait, 'pip');
+      setDialogue('Pip', 'Rules are just suggestions!', ASSET_MANIFEST.characters.pip.portrait, 'pip', 'pip_rules');
     } else {
-      setDialogue('Twinkle', 'More happiness! LESS BORING!', ASSET_MANIFEST.characters.twinkle.portrait, 'twinkle');
+      setDialogue('Twinkle', 'More happiness! LESS BORING!', ASSET_MANIFEST.characters.twinkle.portrait, 'twinkle', 'twinkle_happy');
     }
   });
 });
