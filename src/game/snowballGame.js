@@ -194,7 +194,6 @@ export class SnowballGame {
       this.finished = true;
       this.stop();
       this._emitHud();
-      if (this.sound) this.sound.playFanfare();
       this.onComplete({
         score: this.score,
         hits: this.hits,

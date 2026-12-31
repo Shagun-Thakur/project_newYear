@@ -163,30 +163,57 @@ function runCelebrationShow() {
   const w = window.innerWidth;
   const h = window.innerHeight;
 
-  // Immediate full-screen confetti + fireworks
-  fx.spawnConfetti(w * 0.25, h * 0.35, 45);
-  fx.spawnConfetti(w * 0.75, h * 0.35, 45);
-  fx.spawnFirework(w * 0.2, h * 0.22, 42);
-  fx.spawnFirework(w * 0.8, h * 0.22, 42);
-  sound.playFanfare();
+  // 5-second anticipatory pause before the grand explosion & TTS
+  const pauseTimer = setTimeout(() => {
+    if (state.scene !== 'celebration') return;
 
-  // Staggered fireworks bursts
-  const t1 = setTimeout(() => {
-    fx.spawnFirework(w * 0.5, h * 0.18, 46);
-    fx.spawnConfetti(w * 0.5, h * 0.3, 40);
-  }, 650);
-  const t2 = setTimeout(() => {
-    fx.spawnFirework(w * 0.3, h * 0.28, 38);
-    fx.spawnFirework(w * 0.7, h * 0.28, 38);
-  }, 1350);
-  // Smooth auto-transition to the personal greeting card (or user can click immediately)
-  const t3 = setTimeout(() => {
-    if (state.scene === 'celebration') {
-      goToScene('card');
-    }
-  }, 4200);
+    celebrationBanner.hidden = false;
+    bottomDock.hidden = false;
+    primaryCta.hidden = false;
+    primaryCta.textContent = 'OPEN YOUR 2027 GIFT';
 
-  state.celebrationTimers.push(t1, t2, t3);
+    // Huge confetti explosion + fireworks + grand sound
+    fx.spawnConfetti(w * 0.2, h * 0.35, 65);
+    fx.spawnConfetti(w * 0.5, h * 0.25, 80);
+    fx.spawnConfetti(w * 0.8, h * 0.35, 65);
+    fx.spawnFirework(w * 0.22, h * 0.22, 46);
+    fx.spawnFirework(w * 0.78, h * 0.22, 46);
+    sound.playGrandCelebration();
+
+    const t1 = setTimeout(() => {
+      fx.spawnFirework(w * 0.5, h * 0.16, 52);
+      fx.spawnConfetti(w * 0.35, h * 0.3, 45);
+      fx.spawnConfetti(w * 0.65, h * 0.3, 45);
+    }, 700);
+    state.celebrationTimers.push(t1);
+
+    // Excited, enthusiastic, childish TTS reading everything that's written
+    let transitioned = false;
+    const finishToCard = () => {
+      if (transitioned || state.scene !== 'celebration') return;
+      transitioned = true;
+      const tDone = setTimeout(() => {
+        if (state.scene === 'celebration') goToScene('card');
+      }, 900);
+      state.celebrationTimers.push(tDone);
+    };
+
+    tts.speak(
+      'excited_child',
+      'HAPPY NEW YEAR 2027! The snowballs have stopped... but the celebrations are just beginning!',
+      (spoke) => {
+        if (spoke) {
+          finishToCard();
+        } else {
+          // Fallback if TTS is muted or unsupported
+          const tFallback = setTimeout(finishToCard, 3500);
+          state.celebrationTimers.push(tFallback);
+        }
+      }
+    );
+  }, 5000);
+
+  state.celebrationTimers.push(pauseTimer);
 }
 
 function goToScene(next) {
@@ -237,21 +264,13 @@ function goToScene(next) {
     snowballGame.start();
   } else if (next === 'celebration') {
     backdrop.src = ASSET_MANIFEST.environments['ENV-OPN-01'];
-    // All three characters celebrate together!
+    // All three characters celebrate together after the 5-second pause!
     frostyEl.src = ASSET_MANIFEST.characters.frosty.talking;
     pipEl.src = ASSET_MANIFEST.characters.pip.taunting;
     twinkleEl.src = ASSET_MANIFEST.characters.twinkle.celebrating;
 
-    celebrationBanner.hidden = false;
     charsLayer.hidden = false;
-    bottomDock.hidden = false;
-    primaryCta.hidden = false;
-    primaryCta.textContent = 'OPEN YOUR 2027 GIFT';
     runCelebrationShow();
-    tts.speak(
-      'twinkle',
-      'Happy New Year 2027! The snowballs have stopped, but the celebrations are just beginning!'
-    );
   } else if (next === 'card') {
     backdrop.src = ASSET_MANIFEST.environments['ENV-OPN-01'];
     cardView.hidden = false;

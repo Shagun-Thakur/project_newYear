@@ -104,6 +104,53 @@ export class SoundManager {
     });
   }
 
+  /** Huge celebratory boom + confetti pop + grand fanfare */
+  playGrandCelebration() {
+    if (!this.sfxEnabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+
+    // 1. Deep celebratory boom
+    const boom = this.ctx.createOscillator();
+    const boomGain = this.ctx.createGain();
+    boom.type = 'sine';
+    boom.frequency.setValueAtTime(140, now);
+    boom.frequency.exponentialRampToValueAtTime(36, now + 0.55);
+    boomGain.gain.setValueAtTime(0.45, now);
+    boomGain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+    boom.connect(boomGain).connect(this.ctx.destination);
+    boom.start(now);
+    boom.stop(now + 0.62);
+
+    // 2. Crisp confetti/firework noise burst
+    const bufSize = Math.floor(this.ctx.sampleRate * 0.45);
+    const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.25));
+    }
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buf;
+    const noiseGain = this.ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.28, now);
+    noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+    noise.connect(noiseGain).connect(this.ctx.destination);
+    noise.start(now);
+
+    // 3. Bright grand fanfare chord
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+    notes.forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + 0.08 + i * 0.07);
+      gain.gain.setValueAtTime(0.22, now + 0.08 + i * 0.07);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08 + i * 0.07 + 0.75);
+      osc.connect(gain).connect(this.ctx.destination);
+      osc.start(now + 0.08 + i * 0.07);
+      osc.stop(now + 0.08 + i * 0.07 + 0.78);
+    });
+  }
+
   _startMusicLoop() {
     if (this._musicTimer || !this.ctx) return;
     const melody = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880, 783.99];

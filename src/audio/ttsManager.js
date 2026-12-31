@@ -15,6 +15,8 @@ const PROFILES = {
   pip: { pitch: 1.56, rate: 1.24, volume: 1.0 },
   // Sparkly, bright, bubbly star mascot
   twinkle: { pitch: 1.78, rate: 1.12, volume: 1.0 },
+  // Most excited, enthusiastic, childish celebration voice
+  excited_child: { pitch: 1.92, rate: 1.16, volume: 1.0 },
 };
 
 const PREFERRED_VOICE_PATTERNS = [
@@ -94,15 +96,21 @@ export class TTSManager {
       return score(b) - score(a);
     });
 
-    const idxMap = { frosty: 0, pip: 1, twinkle: 2 };
+    const idxMap = { frosty: 0, pip: 1, twinkle: 2, excited_child: 2 };
     const idx = (idxMap[characterKey] ?? 0) % ranked.length;
     return ranked[idx] || ranked[0];
   }
 
-  speak(characterKey, text) {
-    if (!this.supported || !this.enabled || !this.unlocked) return;
+  speak(characterKey, text, onEnd) {
+    if (!this.supported || !this.enabled || !this.unlocked) {
+      if (typeof onEnd === 'function') onEnd(false);
+      return;
+    }
     const cleanText = String(text || '').trim();
-    if (!cleanText) return;
+    if (!cleanText) {
+      if (typeof onEnd === 'function') onEnd(false);
+      return;
+    }
 
     this.stop();
 
@@ -121,9 +129,15 @@ export class TTSManager {
         utterance.lang = 'en-US';
       }
 
+      if (typeof onEnd === 'function') {
+        utterance.onend = () => onEnd(true);
+        utterance.onerror = () => onEnd(false);
+      }
+
       window.speechSynthesis.speak(utterance);
     } catch {
       // Fail silently; written dialogue remains visible
+      if (typeof onEnd === 'function') onEnd(false);
     }
   }
 }
