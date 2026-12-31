@@ -281,8 +281,8 @@ function renderIntroStep() {
   if (state.introStep === 0) {
     const isBoss = /^shagun$/i.test(state.visitorName.trim());
     const line = isBoss
-      ? `WAIT—THE BOSS IS HERE?! ACT NORMAL! It's time for a little New Year game, ${state.visitorName}!`
-      : `STOP EVERYTHING! It's time for a little New Year game, ${state.visitorName}!`;
+      ? `WAIT—THE BOSS IS HERE?! ACT NORMAL! It's time for a little New Year game!`
+      : `STOP EVERYTHING! It's time for a little New Year game!`;
     setDialogue(
       'Frosty — Event Manager',
       line,
@@ -305,7 +305,7 @@ function renderIntroStep() {
   } else {
     setDialogue(
       'Pip — Snowball Champion',
-      `If you want to know what's inside ${state.visitorName}, hit as many targets as you can in 25 seconds!`,
+      `If you want to know what's this game for, hit as many targets as you can in 25 seconds!`,
       ASSET_MANIFEST.characters.pip.portrait,
       'pip',
       'pip_challenge'
