@@ -1,0 +1,15 @@
+{
+  "name": "project-2027-great-bash",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The Great 2027 Bash! — Interactive New Year celebration experience",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}

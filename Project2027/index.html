@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>The Great 2027 Bash! — Frostville Visual Prototype</title>
+    <link rel="stylesheet" href="./src/styles/theme.css" />
+  </head>
+  <body>
+    <main class="scene-stage" aria-label="Frostville Opening Scene Prototype">
+      <img
+        id="scene-backdrop"
+        class="scene-backdrop"
+        alt="Frostville snow-covered village at midnight"
+      />
+      <div class="scene-vignette" aria-hidden="true"></div>
+
+      <canvas id="snowfall-canvas" class="vfx-canvas" aria-hidden="true"></canvas>
+      <canvas id="fx-canvas" class="vfx-canvas vfx-canvas--fx" aria-hidden="true"></canvas>
+
+      <header class="top-controls">
+        <span class="prototype-pill">FROSTVILLE PROTOTYPE · MILESTONE 1+2</span>
+        <div class="audio-controls">
+          <button
+            id="btn-music"
+            class="icon-btn is-muted"
+            type="button"
+            aria-label="Toggle music (audio unlocked on first interaction)"
+            title="Music (pending local audio files)"
+          >
+            <img id="icon-music" alt="" />
+          </button>
+          <button
+            id="btn-sfx"
+            class="icon-btn"
+            type="button"
+            aria-label="Toggle sound effects"
+            title="Sound Effects"
+          >
+            <img id="icon-sfx" alt="" />
+          </button>
+        </div>
+      </header>
+
+      <section class="title-block">
+        <span class="title-eyebrow">Welcome to Frostville</span>
+        <h1 class="hero-title">
+          The Great <span class="accent-gold">2027</span> Bash!
+        </h1>
+        <p class="hero-tagline">LET THE SNOWBALLS FLY!</p>
+      </section>
+
+      <section class="characters-layer" aria-label="Frostville Hosts">
+        <div class="char-slot char-slot--pip" data-char="pip" title="Click Pip">
+          <img id="char-pip" class="char-sprite" alt="Pip the Penguin" />
+        </div>
+        <div class="char-slot char-slot--frosty" data-char="frosty" title="Click Frosty">
+          <img id="char-frosty" class="char-sprite" alt="Frosty the Snowman" />
+        </div>
+        <div class="char-slot char-slot--twinkle" data-char="twinkle" title="Click Twinkle">
+          <img id="char-twinkle" class="char-sprite" alt="Twinkle the Magical Star" />
+        </div>
+      </section>
+
+      <footer class="bottom-dock">
+        <div id="dialogue-panel" class="dialogue-panel" hidden role="status" aria-live="polite">
+          <img id="dialogue-portrait" class="dialogue-portrait" alt="" />
+          <div>
+            <div id="dialogue-speaker" class="dialogue-speaker"></div>
+            <p id="dialogue-text" class="dialogue-text"></p>
+          </div>
+        </div>
+
+        <button id="btn-join" class="btn-festive" type="button">
+          JOIN THE PARTY!
+        </button>
+      </footer>
+    </main>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
