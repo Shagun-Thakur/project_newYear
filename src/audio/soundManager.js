@@ -1,0 +1,134 @@
+/**
+ * Lightweight Web Audio Manager (Milestone 1 Audio Spec)
+ * - No autoplay; unlocks on first explicit user interaction
+ * - Independent Music and SFX toggles
+ * - Uses Web Audio synthesis as a zero-dependency fallback until local MP3/OGG files are added
+ */
+
+export class SoundManager {
+  constructor() {
+    this.ctx = null;
+    this.sfxEnabled = true;
+    this.musicEnabled = false;
+    this.unlocked = false;
+    this._musicTimer = null;
+    this._noteIdx = 0;
+  }
+
+  unlock() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    this.unlocked = true;
+    if (this.musicEnabled) this._startMusicLoop();
+  }
+
+  setSfx(enabled) {
+    this.sfxEnabled = Boolean(enabled);
+  }
+
+  setMusic(enabled) {
+    this.musicEnabled = Boolean(enabled);
+    if (this.musicEnabled && this.unlocked) {
+      this._startMusicLoop();
+    } else {
+      this._stopMusicLoop();
+    }
+  }
+
+  playThrow() {
+    if (!this.sfxEnabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(190, now + 0.14);
+    gain.gain.setValueAtTime(0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    osc.connect(gain).connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.15);
+  }
+
+  playHit(bonus = false) {
+    if (!this.sfxEnabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const notes = bonus ? [659.25, 880, 1174.66] : [440, 587.33];
+    notes.forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + i * 0.045);
+      gain.gain.setValueAtTime(0.14, now + i * 0.045);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.18);
+      osc.connect(gain).connect(this.ctx.destination);
+      osc.start(now + i * 0.045);
+      osc.stop(now + i * 0.045 + 0.19);
+    });
+  }
+
+  playMiss() {
+    if (!this.sfxEnabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(180, now);
+    osc.frequency.exponentialRampToValueAtTime(110, now + 0.12);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+    osc.connect(gain).connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.13);
+  }
+
+  playFanfare() {
+    if (!this.sfxEnabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const chord = [523.25, 659.25, 783.99, 1046.5];
+    chord.forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + i * 0.09);
+      gain.gain.setValueAtTime(0.14, now + i * 0.09);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.45);
+      osc.connect(gain).connect(this.ctx.destination);
+      osc.start(now + i * 0.09);
+      osc.stop(now + i * 0.09 + 0.46);
+    });
+  }
+
+  _startMusicLoop() {
+    if (this._musicTimer || !this.ctx) return;
+    const melody = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880, 783.99];
+    const playStep = () => {
+      if (!this.musicEnabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(melody[this._noteIdx % melody.length], now);
+      gain.gain.setValueAtTime(0.035, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      osc.connect(gain).connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.36);
+      this._noteIdx += 1;
+    };
+    playStep();
+    this._musicTimer = setInterval(playStep, 420);
+  }
+
+  _stopMusicLoop() {
+    if (this._musicTimer) {
+      clearInterval(this._musicTimer);
+      this._musicTimer = null;
+    }
+  }
+}

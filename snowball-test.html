@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Snowball Arena Standalone Test — Project 2027</title>
+    <link rel="stylesheet" href="./src/styles/theme.css" />
+    <style>
+      .arena-hud {
+        position: relative;
+        z-index: 6;
+        width: 100%;
+        max-width: 960px;
+        padding: 16px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        pointer-events: none;
+      }
+      .hud-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 18px;
+        border-radius: 999px;
+        background: rgba(16, 29, 56, 0.82);
+        border: 2px solid var(--color-ice-blue);
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: 1.15rem;
+      }
+      .arena-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 4;
+        cursor: crosshair;
+        touch-action: manipulation;
+      }
+      .result-overlay {
+        position: relative;
+        z-index: 8;
+        margin: auto;
+        padding: 28px 34px;
+        border-radius: 26px;
+        background: rgba(21, 42, 80, 0.94);
+        border: 3px solid var(--color-celebration-gold);
+        text-align: center;
+        max-width: 420px;
+      }
+      .result-overlay[hidden] { display: none; }
+    </style>
+  </head>
+  <body>
+    <main class="scene-stage">
+      <img id="arena-bg" class="scene-backdrop" alt="Frostville Snowball Arena" />
+      <div class="scene-vignette" aria-hidden="true"></div>
+      <canvas id="arena-canvas" class="arena-canvas"></canvas>
+
+      <header class="arena-hud">
+        <div class="hud-pill">Score: <span id="hud-score">0</span></div>
+        <div class="hud-pill">Time: <span id="hud-time">40</span>s</div>
+      </header>
+
+      <div id="result-overlay" class="result-overlay" hidden>
+        <h2 class="hero-title" style="font-size: 2rem;">Time's Up!</h2>
+        <p id="result-summary" style="font-size: 1.1rem; font-weight: 600;"></p>
+        <button id="btn-retry" class="btn-festive" type="button">PLAY AGAIN</button>
+      </div>
+    </main>
+
+    <script type="module">
+      import { ASSET_MANIFEST } from './src/assets/manifest.js';
+      import { SnowballGame } from './src/game/snowballGame.js';
+      import { SoundManager } from './src/audio/soundManager.js';
+
+      document.getElementById('arena-bg').src = ASSET_MANIFEST.environments['ENV-ARN-01'];
+      const scoreEl = document.getElementById('hud-score');
+      const timeEl = document.getElementById('hud-time');
+      const overlay = document.getElementById('result-overlay');
+      const summary = document.getElementById('result-summary');
+      const sound = new SoundManager();
+
+      const game = new SnowballGame(document.getElementById('arena-canvas'), {
+        sound,
+        onHudUpdate: ({ score, timeLeft }) => {
+          scoreEl.textContent = score;
+          timeEl.textContent = timeLeft;
+        },
+        onComplete: ({ score, hits, misses }) => {
+          summary.textContent = `Score: ${score} · Hits: ${hits} · Misses: ${misses}`;
+          overlay.hidden = false;
+        },
+      });
+
+      window.addEventListener('pointerdown', () => sound.unlock(), { once: true });
+      await game.loadSprites();
+      game.start();
+
+      document.getElementById('btn-retry').addEventListener('click', () => {
+        overlay.hidden = true;
+        game.start();
+      });
+    </script>
+  </body>
+</html>

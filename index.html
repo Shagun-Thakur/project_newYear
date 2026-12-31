@@ -3,30 +3,36 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>The Great 2027 Bash! — Frostville Visual Prototype</title>
+    <title>The Great 2027 Bash! — Frostville</title>
     <link rel="stylesheet" href="./src/styles/theme.css" />
   </head>
   <body>
-    <main class="scene-stage" aria-label="Frostville Opening Scene Prototype">
-      <img
-        id="scene-backdrop"
-        class="scene-backdrop"
-        alt="Frostville snow-covered village at midnight"
-      />
+    <main class="scene-stage" aria-label="The Great 2027 Bash Experience">
+      <img id="scene-backdrop" class="scene-backdrop" alt="Frostville" />
       <div class="scene-vignette" aria-hidden="true"></div>
 
       <canvas id="snowfall-canvas" class="vfx-canvas" aria-hidden="true"></canvas>
+      <canvas id="arena-canvas" class="arena-canvas" hidden></canvas>
       <canvas id="fx-canvas" class="vfx-canvas vfx-canvas--fx" aria-hidden="true"></canvas>
 
       <header class="top-controls">
-        <span class="prototype-pill">FROSTVILLE PROTOTYPE · MILESTONE 1+2</span>
+        <div class="hud-group">
+          <div id="hud-score-pill" class="hud-pill" hidden>
+            <img id="icon-trophy" alt="" />
+            <span>Score: <span id="hud-score">0</span></span>
+          </div>
+          <div id="hud-time-pill" class="hud-pill" hidden>
+            <img id="icon-timer" alt="" />
+            <span><span id="hud-time">40</span>s</span>
+          </div>
+        </div>
         <div class="audio-controls">
           <button
             id="btn-music"
             class="icon-btn is-muted"
             type="button"
-            aria-label="Toggle music (audio unlocked on first interaction)"
-            title="Music (pending local audio files)"
+            aria-label="Toggle music"
+            title="Toggle music"
           >
             <img id="icon-music" alt="" />
           </button>
@@ -35,14 +41,15 @@
             class="icon-btn"
             type="button"
             aria-label="Toggle sound effects"
-            title="Sound Effects"
+            title="Toggle sound effects"
           >
             <img id="icon-sfx" alt="" />
           </button>
         </div>
       </header>
 
-      <section class="title-block">
+      <!-- Opening Title -->
+      <section id="title-block" class="title-block">
         <span class="title-eyebrow">Welcome to Frostville</span>
         <h1 class="hero-title">
           The Great <span class="accent-gold">2027</span> Bash!
@@ -50,19 +57,76 @@
         <p class="hero-tagline">LET THE SNOWBALLS FLY!</p>
       </section>
 
-      <section class="characters-layer" aria-label="Frostville Hosts">
-        <div class="char-slot char-slot--pip" data-char="pip" title="Click Pip">
+      <!-- Characters Layer (Opening, Intro, Award, Finale) -->
+      <section id="characters-layer" class="characters-layer" aria-label="Frostville Characters">
+        <div class="char-slot char-slot--pip" data-char="pip">
           <img id="char-pip" class="char-sprite" alt="Pip the Penguin" />
         </div>
-        <div class="char-slot char-slot--frosty" data-char="frosty" title="Click Frosty">
+        <div class="char-slot char-slot--frosty" data-char="frosty">
           <img id="char-frosty" class="char-sprite" alt="Frosty the Snowman" />
         </div>
-        <div class="char-slot char-slot--twinkle" data-char="twinkle" title="Click Twinkle">
+        <div class="char-slot char-slot--twinkle" data-char="twinkle">
           <img id="char-twinkle" class="char-sprite" alt="Twinkle the Magical Star" />
         </div>
       </section>
 
-      <footer class="bottom-dock">
+      <!-- Finale Giant Snowball Gag -->
+      <div id="giant-snowball-gag" class="giant-snowball-gag" hidden>
+        <div class="giant-snowball-ball">
+          <img id="gag-frosty" class="giant-snowball-frosty" alt="Frosty peeking out of giant snowball" />
+        </div>
+      </div>
+
+      <!-- Name Entry Panel -->
+      <section id="name-card" class="center-card" hidden aria-label="Visitor Name Entry">
+        <h2>Who's Joining the Party?</h2>
+        <p>Frosty wants to put your name on the official Frostville guest list!</p>
+        <form id="name-form">
+          <input
+            id="visitor-name-input"
+            class="name-input"
+            type="text"
+            maxlength="24"
+            placeholder="Your first name..."
+            autocomplete="given-name"
+          />
+          <div>
+            <button class="btn-festive" type="submit">LET'S PLAY!</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Award Summary Card -->
+      <section id="award-card" class="center-card" hidden aria-label="Award Presentation">
+        <h2 id="award-title">Grand Frostville Champion</h2>
+        <p id="award-wish"></p>
+        <button id="btn-to-finale" class="btn-festive btn-festive--pink" type="button">
+          CONTINUE TO FINALE
+        </button>
+      </section>
+
+      <!-- Greeting Card Preview & Export -->
+      <section id="greeting-card-view" class="center-card center-card--wide" hidden aria-label="Greeting Card">
+        <h2>Your 2027 Greeting Card</h2>
+        <img id="card-preview-img" class="card-preview-img" alt="Personalized Happy New Year 2027 Greeting Card" />
+        <div class="btn-row">
+          <button id="btn-save-card" class="btn-festive" type="button">
+            <img id="icon-download" alt="" />
+            <span>SAVE MY CARD</span>
+          </button>
+          <button id="btn-share-card" class="btn-festive btn-festive--mint" type="button">
+            <img id="icon-share" alt="" />
+            <span>SHARE</span>
+          </button>
+          <button id="btn-play-again" class="btn-festive btn-festive--pink" type="button">
+            PLAY AGAIN
+          </button>
+        </div>
+        <p id="share-status" style="margin: 10px 0 0; font-size: 0.9rem; color: var(--color-warm-light);"></p>
+      </section>
+
+      <!-- Bottom Dialogue & Primary CTA -->
+      <footer id="bottom-dock" class="bottom-dock">
         <div id="dialogue-panel" class="dialogue-panel" hidden role="status" aria-live="polite">
           <img id="dialogue-portrait" class="dialogue-portrait" alt="" />
           <div>
@@ -71,7 +135,7 @@
           </div>
         </div>
 
-        <button id="btn-join" class="btn-festive" type="button">
+        <button id="btn-primary-cta" class="btn-festive" type="button">
           JOIN THE PARTY!
         </button>
       </footer>
