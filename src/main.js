@@ -32,6 +32,7 @@ const pipEl = document.getElementById('char-pip');
 const frostyEl = document.getElementById('char-frosty');
 const twinkleEl = document.getElementById('char-twinkle');
 const gameOverBanner = document.getElementById('game-over-banner');
+const surpriseStatusText = document.getElementById('surprise-status-text');
 const surpriseCountdown = document.getElementById('surprise-countdown');
 const celebrationBanner = document.getElementById('celebration-banner');
 
@@ -99,6 +100,9 @@ const snowballGame = new SnowballGame(arenaCanvas, {
     hudScore.textContent = score;
     hudTime.textContent = timeLeft;
   },
+  onPanicMode: () => {
+    tts.speak('pip', 'FIVE SECONDS! PANIC!!');
+  },
   onComplete: ({ score, hits, misses }) => {
     state.score = score;
     state.hits = hits;
@@ -157,14 +161,25 @@ function runCelebrationShow() {
   const w = window.innerWidth;
   const h = window.innerHeight;
 
+  const loadingLines = {
+    5: 'Loading the surprise... sweeping up snowballs...',
+    4: "Loading the surprise... hiding Pip's snowball stash...",
+    3: 'Loading the surprise... untangling 2027 fairy lights...',
+    2: 'Loading the surprise... convincing Frosty not to melt...',
+    1: 'HOLD YOUR HATS...',
+    0: 'HOLD YOUR HATS...',
+  };
+
   let secondsLeft = 5;
   surpriseCountdown.textContent = secondsLeft;
+  surpriseStatusText.textContent = loadingLines[5];
   gameOverBanner.hidden = false;
   sound.playGameOver();
 
   const tickInterval = setInterval(() => {
     secondsLeft = Math.max(0, secondsLeft - 1);
     surpriseCountdown.textContent = secondsLeft;
+    surpriseStatusText.textContent = loadingLines[secondsLeft] || loadingLines[1];
   }, 1000);
   state.celebrationTimers.push(tickInterval);
 
@@ -283,7 +298,11 @@ function goToScene(next) {
     backdrop.src = ASSET_MANIFEST.environments['ENV-OPN-01'];
     cardView.hidden = false;
     shareStatus.textContent = 'Preparing your 1200×800 keepsake card...';
-    renderGreetingCard({ name: state.visitorName }).then((canvas) => {
+    renderGreetingCard({
+      name: state.visitorName,
+      hits: state.hits,
+      misses: state.misses,
+    }).then((canvas) => {
       state.cardDataUrl = canvas.toDataURL('image/png');
       cardPreviewImg.src = state.cardDataUrl;
       canvas.toBlob((blob) => {
@@ -294,19 +313,34 @@ function goToScene(next) {
   }
 }
 
+const WEIRD_RESOLUTIONS = [
+  'eat snacks without guilt and never fold laundry on Sundays!',
+  'drink water, stay weird, and ignore emails after 6 PM!',
+  'dance like a penguin whenever nobody is looking!',
+  'always take the extra dessert—it is 2027 law!',
+];
+
 function renderIntroStep() {
   if (state.introStep === 0) {
-    setDialogue(
-      'Frosty — Event Manager',
-      `STOP EVERYTHING! It's time for a little New Year game, ${state.visitorName}!`,
-      ASSET_MANIFEST.characters.frosty.portrait,
-      'frosty'
-    );
+    const isBoss = /^shagun$/i.test(state.visitorName.trim());
+    const line = isBoss
+      ? `WAIT—THE BOSS IS HERE?! ACT NORMAL! It's time for a little New Year game, ${state.visitorName}!`
+      : `STOP EVERYTHING! It's time for a little New Year game, ${state.visitorName}!`;
+    setDialogue('Frosty — Event Manager', line, ASSET_MANIFEST.characters.frosty.portrait, 'frosty');
     primaryCta.textContent = 'CONTINUE';
+  } else if (state.introStep === 1) {
+    const res = WEIRD_RESOLUTIONS[Math.floor(Math.random() * WEIRD_RESOLUTIONS.length)];
+    setDialogue(
+      'Twinkle — Celebration Specialist',
+      `By Frostville law, your official 2027 resolution is to ${res}`,
+      ASSET_MANIFEST.characters.twinkle.portrait,
+      'twinkle'
+    );
+    primaryCta.textContent = 'I PROMISE!';
   } else {
     setDialogue(
       'Pip — Snowball Champion',
-      `${state.visitorName}! Only one thing matters — hitting as many targets as you can in 25 seconds!`,
+      `If you want to know what's inside ${state.visitorName}, hit as many targets as you can in 25 seconds!`,
       ASSET_MANIFEST.characters.pip.portrait,
       'pip'
     );
@@ -324,8 +358,8 @@ primaryCta.addEventListener('click', (e) => {
   if (state.scene === 'opening') {
     goToScene('name');
   } else if (state.scene === 'intro') {
-    if (state.introStep === 0) {
-      state.introStep = 1;
+    if (state.introStep < 2) {
+      state.introStep += 1;
       renderIntroStep();
     } else {
       goToScene('game');

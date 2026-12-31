@@ -12,26 +12,31 @@ import { ASSET_MANIFEST } from '../assets/manifest.js';
 const GAME_DURATION = 25; // seconds
 
 const TARGET_TYPES = [
-  { id: 'pip', label: 'Pip!', points: 25, radius: 44, ttl: 2.3, kind: 'sprite', key: 'pip', bonus: false },
-  { id: 'frosty', label: 'Frosty!', points: 20, radius: 48, ttl: 2.5, kind: 'sprite', key: 'frosty', bonus: false },
-  { id: 'gift', label: 'Golden Gift!', points: 35, radius: 38, ttl: 2.1, kind: 'sprite', key: 'gift', bonus: true },
-  { id: 'star', label: 'Golden Star!', points: 50, radius: 36, ttl: 1.8, kind: 'sprite', key: 'star', bonus: true },
-  { id: 'dancing_penguin', label: 'Dancing Penguin', points: 15, radius: 36, ttl: 2.6, kind: 'canvas_penguin', bonus: false },
-  { id: 'friendly_snowman', label: 'Friendly Snowman', points: 10, radius: 38, ttl: 2.8, kind: 'canvas_snowman', bonus: false },
+  { id: 'pip', label: 'Pip!', points: 25, radius: 44, ttl: 2.3, kind: 'sprite', key: 'pip', bonus: false, hitLines: ['+25', 'MY GOOD SIDE!', 'I DEMAND A REMATCH!', 'OW! RUDE!'] },
+  { id: 'frosty', label: 'Frosty!', points: 20, radius: 48, ttl: 2.5, kind: 'sprite', key: 'frosty', bonus: false, hitLines: ['+20', 'NOT THE CARROT!', 'MY BUDGET!', 'I MEANT TO DO THAT!'] },
+  { id: 'gift', label: 'Golden Gift!', points: 35, radius: 38, ttl: 2.1, kind: 'sprite', key: 'gift', bonus: true, hitLines: ['+35', 'FREE SNACKS!', '2027 LOOT!'] },
+  { id: 'star', label: 'Golden Star!', points: 50, radius: 36, ttl: 1.8, kind: 'sprite', key: 'star', bonus: true, hitLines: ['+50', '2027 ENERGY!', 'PURE MAGIC!'] },
+  { id: 'dancing_penguin', label: 'Dancing Penguin', points: 15, radius: 36, ttl: 2.6, kind: 'canvas_penguin', bonus: false, hitLines: ['+15', 'MY MOVES!', 'CHA-CHA!'] },
+  { id: 'friendly_snowman', label: 'Friendly Snowman', points: 10, radius: 38, ttl: 2.8, kind: 'canvas_snowman', bonus: false, hitLines: ['+10', 'SO COLD!', 'EARMUFF HIT!'] },
+  { id: 'clock_2026', label: '2026 Alarm Clock', points: 40, radius: 36, ttl: 2.0, kind: 'canvas_clock', bonus: true, hitLines: ['+40 BYE 2026!', 'SMASH 2026!', 'NO MORE 2026!'] },
 ];
 
+const MISS_LINES = ['MISS!', 'BLAME 2026!', 'GRAVITY?!', 'WHOOPS!', 'NICE TRY!'];
+
 export class SnowballGame {
-  constructor(canvas, { onHudUpdate, onComplete, sound } = {}) {
+  constructor(canvas, { onHudUpdate, onComplete, onPanicMode, sound } = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.onHudUpdate = onHudUpdate || (() => {});
     this.onComplete = onComplete || (() => {});
+    this.onPanicMode = onPanicMode || (() => {});
     this.sound = sound || null;
 
     this.width = 0;
     this.height = 0;
     this.running = false;
     this.finished = false;
+    this.panicTriggered = false;
     this.timeLeft = GAME_DURATION;
     this.score = 0;
     this.hits = 0;
@@ -79,6 +84,7 @@ export class SnowballGame {
     this.stop();
     this.running = true;
     this.finished = false;
+    this.panicTriggered = false;
     this.timeLeft = GAME_DURATION;
     this.score = 0;
     this.hits = 0;
@@ -204,9 +210,13 @@ export class SnowballGame {
     }
 
     this._spawnTimer -= dt;
+    if (this.timeLeft <= 5 && !this.panicTriggered) {
+      this.panicTriggered = true;
+      this.onPanicMode();
+    }
     if (this._spawnTimer <= 0) {
       this._spawnTarget();
-      this._spawnTimer = 0.7 + Math.random() * 0.45;
+      this._spawnTimer = this.timeLeft <= 5 ? 0.36 + Math.random() * 0.2 : 0.7 + Math.random() * 0.45;
     }
 
     // Update targets
@@ -268,20 +278,23 @@ export class SnowballGame {
     if (hitTarget) {
       this.hits += 1;
       this.score += hitTarget.def.points;
+      const lines = hitTarget.def.hitLines || [`+${hitTarget.def.points}`];
+      const text = lines[Math.floor(Math.random() * lines.length)];
       this.popups.push({
         x,
         y: y - 18,
-        text: `+${hitTarget.def.points}`,
+        text,
         color: hitTarget.def.bonus ? '#FFD166' : '#85D9A4',
         age: 0,
       });
       if (this.sound) this.sound.playHit(hitTarget.def.bonus);
     } else {
       this.misses += 1;
+      const missText = MISS_LINES[Math.floor(Math.random() * MISS_LINES.length)];
       this.popups.push({
         x,
         y: y - 14,
-        text: 'MISS!',
+        text: missText,
         color: '#FF75A9',
         age: 0,
       });
@@ -328,10 +341,26 @@ export class SnowballGame {
         ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
       } else if (t.def.kind === 'canvas_penguin') {
         this._drawCanvasPenguin(ctx, t.r);
+      } else if (t.def.kind === 'canvas_clock') {
+        this._drawCanvasClock(ctx, t.r, t.bobPhase);
       } else {
         this._drawCanvasSnowman(ctx, t.r);
       }
 
+      ctx.restore();
+    }
+
+    // Midnight Panic banner in last 5 seconds
+    if (this.timeLeft <= 5 && this.timeLeft > 0) {
+      ctx.save();
+      ctx.font = '700 26px Fredoka, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#FF75A9';
+      ctx.strokeStyle = '#101D38';
+      ctx.lineWidth = 5;
+      const panicMsg = 'MIDNIGHT PANIC!! THROW FASTER!!';
+      ctx.strokeText(panicMsg, this.width / 2, 92);
+      ctx.fillText(panicMsg, this.width / 2, 92);
       ctx.restore();
     }
 
@@ -437,6 +466,32 @@ export class SnowballGame {
     ctx.lineTo(11, 10);
     ctx.closePath();
     ctx.fill();
+  }
+
+  /** Temporary Canvas-drawn 2026 Alarm Clock target */
+  _drawCanvasClock(ctx, r, phase) {
+    const wiggle = Math.sin(phase * 3) * 0.14;
+    ctx.rotate(wiggle);
+    // Alarm bells
+    ctx.fillStyle = '#FFD166';
+    ctx.beginPath();
+    ctx.arc(-r * 0.55, -r * 0.65, r * 0.24, 0, Math.PI * 2);
+    ctx.arc(r * 0.55, -r * 0.65, r * 0.24, 0, Math.PI * 2);
+    ctx.fill();
+    // Clock body
+    ctx.fillStyle = '#FF75A9';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#F7FBFF';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#152A50';
+    ctx.font = '700 18px Fredoka, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('2026', 0, 2);
   }
 
   /** Temporary Canvas-drawn Friendly Snowman (mint-green earmuffs, blue buttons, no hat/scarf) */

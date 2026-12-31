@@ -40,7 +40,7 @@ function drawWrappedCentered(ctx, text, x, startY, maxWidth, lineHeight) {
   return y;
 }
 
-export async function renderGreetingCard({ name }) {
+export async function renderGreetingCard({ name, hits = 0, misses = 0 }) {
   if (document.fonts && document.fonts.ready) {
     await document.fonts.ready;
   }
@@ -186,15 +186,33 @@ export async function renderGreetingCard({ name }) {
   ctx.fillText("PIP'S WARNING: Do NOT throw snowballs at the snowman. He cries.", 600, y);
   y += 38;
 
+  // Diagnosis based on how they played (no numeric score!)
+  let diagnosis = 'Diagnosis: Certified Frostville troublemaker.';
+  if (hits >= 10 && hits > misses) {
+    diagnosis = 'Diagnosis: Dangerously good snowball aim (Pip is terrified).';
+  } else if (misses > hits) {
+    diagnosis = 'Diagnosis: Enthusiastic chaos (aiming is optional in 2027).';
+  }
+
+  ctx.font = 'italic 700 16px "Nunito Sans", sans-serif';
+  ctx.fillStyle = '#2B7A57';
+  ctx.fillText(diagnosis, 600, y);
+  y += 28;
+
   // Signature
-  ctx.font = '600 18px "Nunito Sans", sans-serif';
+  ctx.font = '600 17px "Nunito Sans", sans-serif';
   ctx.fillStyle = '#52607A';
   ctx.fillText('With warm wishes and a little bit of magic,', 600, y);
-  y += 32;
+  y += 30;
 
-  ctx.font = '700 26px Fredoka, sans-serif';
+  ctx.font = '700 25px Fredoka, sans-serif';
   ctx.fillStyle = '#D94680';
   ctx.fillText('From one and only Shagun Thakur 🤓😎', 600, y);
+  y += 24;
+
+  ctx.font = '600 13px "Nunito Sans", sans-serif';
+  ctx.fillStyle = '#52607A';
+  ctx.fillText('Valid until Dec 31, 2027 · No refunds on snowballs.', 600, y);
 
   // Tilted "100% REFILLABLE" Stamp
   ctx.save();
