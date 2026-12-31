@@ -87,6 +87,24 @@ export class SoundManager {
     osc.stop(now + 0.13);
   }
 
+  /** Playful round-end chime when Game Over appears */
+  playGameOver() {
+    if (!this.sfxEnabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const notes = [783.99, 659.25, 523.25];
+    notes.forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.11);
+      gain.gain.setValueAtTime(0.18, now + i * 0.11);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.28);
+      osc.connect(gain).connect(this.ctx.destination);
+      osc.start(now + i * 0.11);
+      osc.stop(now + i * 0.11 + 0.3);
+    });
+  }
+
   playFanfare() {
     if (!this.sfxEnabled || !this.ctx) return;
     const now = this.ctx.currentTime;

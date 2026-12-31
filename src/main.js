@@ -171,6 +171,7 @@ function runCelebrationShow() {
   let secondsLeft = 5;
   surpriseCountdown.textContent = secondsLeft;
   gameOverBanner.hidden = false;
+  sound.playGameOver();
 
   const tickInterval = setInterval(() => {
     secondsLeft = Math.max(0, secondsLeft - 1);
@@ -217,7 +218,7 @@ function runCelebrationShow() {
 
     tts.speak(
       'excited_child',
-      'HAPPY NEW YEAR 2027! The snowballs have stopped... but the celebrations are just beginning!',
+      'HAPPY NEW YEAR 2027! Have a great year ahead',
       (spoke) => {
         if (spoke) {
           finishToCard();
@@ -308,7 +309,7 @@ function renderIntroStep() {
   if (state.introStep === 0) {
     setDialogue(
       'Frosty — Event Manager',
-      `STOP EVERYTHING! Welcome to Frostville, ${state.visitorName}! I have organised everything. What could possibly go wrong?`,
+      `STOP EVERYTHING! It's time for a little New Year game, ${state.visitorName}!`,
       ASSET_MANIFEST.characters.frosty.portrait,
       'frosty'
     );
@@ -316,7 +317,7 @@ function renderIntroStep() {
   } else {
     setDialogue(
       'Pip — Snowball Champion',
-      `Rules are just suggestions, ${state.visitorName}! Hit as many targets as you can in 25 seconds!`,
+      `${state.visitorName}! Only one thing matters — hitting as many targets as you can in 25 seconds!`,
       ASSET_MANIFEST.characters.pip.portrait,
       'pip'
     );
