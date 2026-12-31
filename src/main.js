@@ -138,7 +138,7 @@ function clearCelebrationTimers() {
   state.celebrationTimers = [];
 }
 
-function setDialogue(speaker, text, portrait, activeCharKey, clipKey = null) {
+function setDialogue(speaker, text, portrait, activeCharKey, clipKey = null, nameParts = null) {
   frostyEl.src = ASSET_MANIFEST.characters.frosty.idle;
   pipEl.src = ASSET_MANIFEST.characters.pip.idle;
   twinkleEl.src = ASSET_MANIFEST.characters.twinkle.idle;
@@ -153,7 +153,7 @@ function setDialogue(speaker, text, portrait, activeCharKey, clipKey = null) {
   dialoguePanel.hidden = false;
 
   if (activeCharKey) {
-    tts.speak(activeCharKey, text, null, clipKey);
+    tts.speak(activeCharKey, text, null, clipKey, nameParts);
   }
 }
 
@@ -332,7 +332,8 @@ function renderIntroStep() {
       line,
       ASSET_MANIFEST.characters.frosty.portrait,
       'frosty',
-      isBoss ? 'frosty_boss' : 'frosty_intro'
+      isBoss ? 'frosty_boss' : 'frosty_intro',
+      { after: state.visitorName }
     );
     primaryCta.textContent = 'CONTINUE';
   } else if (state.introStep === 1) {
@@ -349,10 +350,11 @@ function renderIntroStep() {
   } else {
     setDialogue(
       'Pip — Snowball Champion',
-      `If you want to know what's inside ${state.visitorName}, hit as many targets as you can in 25 seconds!`,
+      `${state.visitorName}! If you want to know what's inside, hit as many targets as you can in 25 seconds!`,
       ASSET_MANIFEST.characters.pip.portrait,
       'pip',
-      'pip_challenge'
+      'pip_challenge',
+      { before: state.visitorName }
     );
     primaryCta.textContent = 'THROW SNOWBALL!';
   }
